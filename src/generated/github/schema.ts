@@ -597,6 +597,20 @@ export interface ArchiveRepositoryPayload {
 }
 
 
+/** Represents an 'archived' event on a given pull request. */
+export interface ArchivedEvent {
+    /** Identifies the actor who performed the event. */
+    actor: (Actor | null)
+    /** Identifies the date and time when the object was created. */
+    createdAt: Scalars['DateTime']
+    /** The Node ID of the ArchivedEvent object */
+    id: Scalars['ID']
+    /** PullRequest referenced by event. */
+    pullRequest: (PullRequest | null)
+    __typename: 'ArchivedEvent'
+}
+
+
 /** An object that can have users assigned to it. */
 export type Assignable = (Issue | PullRequest) & { __isUnion?: true }
 
@@ -2463,11 +2477,11 @@ export interface ConvertedToDiscussionEvent {
 
 
 /** The effort level for a Copilot code review. For more information, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
-export type CopilotCodeReviewEffort = 'LITE' | 'BALANCED' | 'MAX' | 'DYNAMIC'
+export type CopilotCodeReviewEffort = 'LITE' | 'BALANCED' | 'MAX' | 'ADAPTIVE'
 
 
 /** A Copilot code review effort level. For more information, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
-export type CopilotCodeReviewEffortLevel = 'LITE' | 'BALANCED' | 'MAX' | 'DYNAMIC'
+export type CopilotCodeReviewEffortLevel = 'LITE' | 'BALANCED' | 'MAX' | 'ADAPTIVE'
 
 
 /** Request Copilot code review for new pull requests automatically if the author has access to Copilot code review and AI credits. */
@@ -2492,24 +2506,38 @@ export type CopilotCodeReviewRunnerConfiguredBy = 'CODE_REVIEW' | 'CODING_AGENT'
 export type CopilotCodeReviewRunnerType = 'STANDARD' | 'LABELED'
 
 
+/** The severity Copilot code review assigned to a review comment. */
+export type CopilotCodeReviewSeverity = 'LOW' | 'MEDIUM' | 'HIGH'
+
+
 /** Which review comment severities Copilot code review leaves out. */
 export type CopilotCodeReviewSeverityFilter = 'NO_FILTER' | 'LOW' | 'LOW_AND_MEDIUM'
 
 
 /** A validated source reported as contributing to a Copilot code review comment. */
 export interface CopilotCodeReviewSource {
+    /** The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers. */
+    contributorId: (Scalars['String'] | null)
     /** The kind of contributing source. */
     kind: CopilotCodeReviewSourceKind
     /** The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming". */
     name: Scalars['String']
     /** The validated repository-relative source path, if available. Commit OIDs are not exposed. */
     path: (Scalars['String'] | null)
+    /** The display name of the plugin that supplied the custom agent, if known. */
+    pluginName: (Scalars['String'] | null)
+    /** Where the custom agent comes from, if known. */
+    scope: (CopilotCodeReviewSourceScope | null)
     __typename: 'CopilotCodeReviewSource'
 }
 
 
 /** The kind of source reported as contributing to a Copilot code review comment. */
-export type CopilotCodeReviewSourceKind = 'CUSTOM_INSTRUCTIONS' | 'MCP' | 'SKILL'
+export type CopilotCodeReviewSourceKind = 'CUSTOM_AGENT' | 'CUSTOM_INSTRUCTIONS' | 'MCP' | 'SKILL'
+
+
+/** Where a contributing custom agent comes from. */
+export type CopilotCodeReviewSourceScope = 'ENTERPRISE' | 'ORGANIZATION' | 'PLUGIN' | 'REPOSITORY'
 
 
 /** Copilot endpoint information */
@@ -4697,18 +4725,18 @@ export interface EnterpriseBillingInfo {
      */
     assetPacks: Scalars['Int']
     /**
-     * @deprecated Quotas based on LFS data packs have been removed. May return 0.
-     * The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
+     * @deprecated Quotas based on LFS data packs have been removed. Always returns 0.
+     * The bandwidth quota in GB for all organizations owned by the enterprise. Quotas based on LFS data packs have been removed. Always returns 0.
      */
     bandwidthQuota: Scalars['Float']
     /**
-     * @deprecated LFS bandwidth usage is now reported through the REST API. May return 0.
-     * The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
+     * @deprecated LFS bandwidth usage is now reported through the REST API. Always returns 0.
+     * The bandwidth usage in GB for all organizations owned by the enterprise. LFS bandwidth usage is now reported through the REST API. Always returns 0.
      */
     bandwidthUsage: Scalars['Float']
     /**
-     * @deprecated Quotas based on LFS data packs have been removed. May return 0.
-     * The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.
+     * @deprecated Quotas based on LFS data packs have been removed. Always returns 0.
+     * The bandwidth usage as a percentage of the bandwidth quota. Quotas based on LFS data packs have been removed. Always returns 0.
      */
     bandwidthUsagePercentage: Scalars['Int']
     /** The storage quota in GB for all organizations owned by the enterprise. */
@@ -6346,7 +6374,7 @@ export interface Issue {
     state: IssueState
     /** Identifies the reason for the issue state. */
     stateReason: (IssueStateReason | null)
-    /** The status of this issue, or null when it has none or issue statuses aren't available in the repository. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The status of this issue, or null when it has none or issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     status: (PlanningStatus | null)
     /** A list of sub-issues associated with the Issue. */
     subIssues: IssueConnection
@@ -6393,7 +6421,7 @@ export interface Issue {
     viewerCanSetFields: (Scalars['Boolean'] | null)
     /** Indicates if the viewer can edit the milestone of the issue. */
     viewerCanSetMilestone: Scalars['Boolean']
-    /** Whether the viewer can set this issue's status. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     viewerCanSetStatus: Scalars['Boolean']
     /** Check if the viewer is able to change their subscription status for the repository. */
     viewerCanSubscribe: Scalars['Boolean']
@@ -9021,7 +9049,7 @@ export interface Mutation {
     setEnterpriseIdentityProvider: (SetEnterpriseIdentityProviderPayload | null)
     /** Sets the value of an IssueFieldValue. */
     setIssueFieldValue: (SetIssueFieldValuePayload | null)
-    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     setIssueStatus: (SetIssueStatusPayload | null)
     /** Set an organization level interaction limit for an organization's public repositories. */
     setOrganizationInteractionLimit: (SetOrganizationInteractionLimitPayload | null)
@@ -9258,7 +9286,7 @@ export interface Mutation {
 
 
 /** An object with an ID. */
-export type Node = (AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | App | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | Blob | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | Bot | BranchProtectionRule | BypassForcePushAllowance | BypassPullRequestAllowance | CWE | CheckRun | CheckSuite | ClosedEvent | CodeOfConduct | CommentDeletedEvent | Commit | CommitComment | CommitCommentThread | Comparison | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DependencyGraphManifest | DeployKey | DeployedEvent | Deployment | DeploymentEnvironmentChangedEvent | DeploymentReview | DeploymentStatus | DisconnectedEvent | Discussion | DiscussionCategory | DiscussionComment | DiscussionPoll | DiscussionPollOption | DraftIssue | Enterprise | EnterpriseAdministratorInvitation | EnterpriseIdentityProvider | EnterpriseMemberInvitation | EnterpriseRepositoryInfo | EnterpriseServerInstallation | EnterpriseServerUserAccount | EnterpriseServerUserAccountEmail | EnterpriseServerUserAccountsUpload | EnterpriseTeam | EnterpriseUserAccount | Environment | ExternalIdentity | Gist | GistComment | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IpAllowListEntry | Issue | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldDate | IssueFieldDateValue | IssueFieldMultiSelect | IssueFieldMultiSelectValue | IssueFieldNumber | IssueFieldNumberValue | IssueFieldRemovedEvent | IssueFieldSingleSelect | IssueFieldSingleSelectOption | IssueFieldSingleSelectValue | IssueFieldText | IssueFieldTextValue | IssueType | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | Label | LabeledEvent | Language | License | LinkedBranch | LockedEvent | Mannequin | MarkedAsDuplicateEvent | MarketplaceCategory | MarketplaceListing | MemberFeatureRequestNotification | MembersCanDeleteReposClearAuditEntry | MembersCanDeleteReposDisableAuditEntry | MembersCanDeleteReposEnableAuditEntry | MentionedEvent | MergeQueue | MergeQueueEntry | MergedEvent | MigrationSource | Milestone | MilestonedEvent | MovedColumnsInProjectEvent | OIDCProvider | OauthApplicationCreateAuditEntry | OrgAddBillingManagerAuditEntry | OrgAddMemberAuditEntry | OrgBlockUserAuditEntry | OrgConfigDisableCollaboratorsOnlyAuditEntry | OrgConfigEnableCollaboratorsOnlyAuditEntry | OrgCreateAuditEntry | OrgDisableOauthAppRestrictionsAuditEntry | OrgDisableSamlAuditEntry | OrgDisableTwoFactorRequirementAuditEntry | OrgEnableOauthAppRestrictionsAuditEntry | OrgEnableSamlAuditEntry | OrgEnableTwoFactorRequirementAuditEntry | OrgInviteMemberAuditEntry | OrgInviteToBusinessAuditEntry | OrgOauthAppAccessApprovedAuditEntry | OrgOauthAppAccessBlockedAuditEntry | OrgOauthAppAccessDeniedAuditEntry | OrgOauthAppAccessRequestedAuditEntry | OrgOauthAppAccessUnblockedAuditEntry | OrgRemoveBillingManagerAuditEntry | OrgRemoveMemberAuditEntry | OrgRemoveOutsideCollaboratorAuditEntry | OrgRestoreMemberAuditEntry | OrgUnblockUserAuditEntry | OrgUpdateDefaultRepositoryPermissionAuditEntry | OrgUpdateMemberAuditEntry | OrgUpdateMemberRepositoryCreationPermissionAuditEntry | OrgUpdateMemberRepositoryInvitationPermissionAuditEntry | Organization | OrganizationIdentityProvider | OrganizationInvitation | OrganizationMigration | Package | PackageFile | PackageTag | PackageVersion | ParentIssueAddedEvent | ParentIssueRemovedEvent | PendingAssigneeSuggestion | PendingCloseSuggestion | PendingFieldSuggestion | PendingLabelSuggestion | PendingTypeSuggestion | PinnedDiscussion | PinnedEnvironment | PinnedEvent | PinnedIssue | PinnedIssueComment | PlanningStatus | PrivateRepositoryForkingDisableAuditEntry | PrivateRepositoryForkingEnableAuditEntry | Project | ProjectCard | ProjectColumn | ProjectV2 | ProjectV2Field | ProjectV2Item | ProjectV2ItemFieldDateValue | ProjectV2ItemFieldIterationValue | ProjectV2ItemFieldMultiSelectValue | ProjectV2ItemFieldNumberValue | ProjectV2ItemFieldSingleSelectValue | ProjectV2ItemFieldTextValue | ProjectV2ItemStatusChangedEvent | ProjectV2IterationField | ProjectV2MultiSelectField | ProjectV2SingleSelectField | ProjectV2StatusUpdate | ProjectV2View | ProjectV2Workflow | PublicKey | PullRequest | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewComment | PullRequestReviewThread | PullRequestStack | PullRequestStackEntry | PullRequestThread | Push | PushAllowance | Query | Reaction | ReadyForReviewEvent | Ref | ReferencedEvent | Release | ReleaseAsset | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | RepoAccessAuditEntry | RepoAddMemberAuditEntry | RepoAddTopicAuditEntry | RepoArchivedAuditEntry | RepoChangeMergeSettingAuditEntry | RepoConfigDisableAnonymousGitAccessAuditEntry | RepoConfigDisableCollaboratorsOnlyAuditEntry | RepoConfigDisableContributorsOnlyAuditEntry | RepoConfigDisableSockpuppetDisallowedAuditEntry | RepoConfigEnableAnonymousGitAccessAuditEntry | RepoConfigEnableCollaboratorsOnlyAuditEntry | RepoConfigEnableContributorsOnlyAuditEntry | RepoConfigEnableSockpuppetDisallowedAuditEntry | RepoConfigLockAnonymousGitAccessAuditEntry | RepoConfigUnlockAnonymousGitAccessAuditEntry | RepoCreateAuditEntry | RepoDestroyAuditEntry | RepoRemoveMemberAuditEntry | RepoRemoveTopicAuditEntry | Repository | RepositoryCustomProperty | RepositoryInvitation | RepositoryMigration | RepositoryRule | RepositoryRuleset | RepositoryRulesetBypassActor | RepositoryTopic | RepositoryVisibilityChangeDisableAuditEntry | RepositoryVisibilityChangeEnableAuditEntry | RepositoryVulnerabilityAlert | ReviewDismissalAllowance | ReviewDismissedEvent | ReviewRequest | ReviewRequestRemovedEvent | ReviewRequestedEvent | SavedReply | SecurityAdvisory | SponsorsActivity | SponsorsListing | SponsorsListingFeaturedItem | SponsorsTier | Sponsorship | SponsorshipNewsletter | Status | StatusCheckRollup | StatusContext | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | Tag | Team | TeamAddMemberAuditEntry | TeamAddRepositoryAuditEntry | TeamChangeParentTeamAuditEntry | TeamRemoveMemberAuditEntry | TeamRemoveRepositoryAuditEntry | Topic | TransferredEvent | Tree | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | User | UserBlockedEvent | UserContentEdit | UserList | UserNamespaceRepository | UserStatus | VerifiableDomain | Workflow | WorkflowRun | WorkflowRunFile) & { __isUnion?: true }
+export type Node = (AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | App | ArchivedEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | Blob | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | Bot | BranchProtectionRule | BypassForcePushAllowance | BypassPullRequestAllowance | CWE | CheckRun | CheckSuite | ClosedEvent | CodeOfConduct | CommentDeletedEvent | Commit | CommitComment | CommitCommentThread | Comparison | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DependencyGraphManifest | DeployKey | DeployedEvent | Deployment | DeploymentEnvironmentChangedEvent | DeploymentReview | DeploymentStatus | DisconnectedEvent | Discussion | DiscussionCategory | DiscussionComment | DiscussionPoll | DiscussionPollOption | DraftIssue | Enterprise | EnterpriseAdministratorInvitation | EnterpriseIdentityProvider | EnterpriseMemberInvitation | EnterpriseRepositoryInfo | EnterpriseServerInstallation | EnterpriseServerUserAccount | EnterpriseServerUserAccountEmail | EnterpriseServerUserAccountsUpload | EnterpriseTeam | EnterpriseUserAccount | Environment | ExternalIdentity | Gist | GistComment | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IpAllowListEntry | Issue | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldDate | IssueFieldDateValue | IssueFieldMultiSelect | IssueFieldMultiSelectValue | IssueFieldNumber | IssueFieldNumberValue | IssueFieldRemovedEvent | IssueFieldSingleSelect | IssueFieldSingleSelectOption | IssueFieldSingleSelectValue | IssueFieldText | IssueFieldTextValue | IssueType | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | Label | LabeledEvent | Language | License | LinkedBranch | LockedEvent | Mannequin | MarkedAsDuplicateEvent | MarketplaceCategory | MarketplaceListing | MemberFeatureRequestNotification | MembersCanDeleteReposClearAuditEntry | MembersCanDeleteReposDisableAuditEntry | MembersCanDeleteReposEnableAuditEntry | MentionedEvent | MergeQueue | MergeQueueEntry | MergedEvent | MigrationSource | Milestone | MilestonedEvent | MovedColumnsInProjectEvent | OIDCProvider | OauthApplicationCreateAuditEntry | OrgAddBillingManagerAuditEntry | OrgAddMemberAuditEntry | OrgBlockUserAuditEntry | OrgConfigDisableCollaboratorsOnlyAuditEntry | OrgConfigEnableCollaboratorsOnlyAuditEntry | OrgCreateAuditEntry | OrgDisableOauthAppRestrictionsAuditEntry | OrgDisableSamlAuditEntry | OrgDisableTwoFactorRequirementAuditEntry | OrgEnableOauthAppRestrictionsAuditEntry | OrgEnableSamlAuditEntry | OrgEnableTwoFactorRequirementAuditEntry | OrgInviteMemberAuditEntry | OrgInviteToBusinessAuditEntry | OrgOauthAppAccessApprovedAuditEntry | OrgOauthAppAccessBlockedAuditEntry | OrgOauthAppAccessDeniedAuditEntry | OrgOauthAppAccessRequestedAuditEntry | OrgOauthAppAccessUnblockedAuditEntry | OrgRemoveBillingManagerAuditEntry | OrgRemoveMemberAuditEntry | OrgRemoveOutsideCollaboratorAuditEntry | OrgRestoreMemberAuditEntry | OrgUnblockUserAuditEntry | OrgUpdateDefaultRepositoryPermissionAuditEntry | OrgUpdateMemberAuditEntry | OrgUpdateMemberRepositoryCreationPermissionAuditEntry | OrgUpdateMemberRepositoryInvitationPermissionAuditEntry | Organization | OrganizationIdentityProvider | OrganizationInvitation | OrganizationMigration | Package | PackageFile | PackageTag | PackageVersion | ParentIssueAddedEvent | ParentIssueRemovedEvent | PendingAssigneeSuggestion | PendingCloseSuggestion | PendingFieldSuggestion | PendingLabelSuggestion | PendingTypeSuggestion | PinnedDiscussion | PinnedEnvironment | PinnedEvent | PinnedIssue | PinnedIssueComment | PlanningStatus | PrivateRepositoryForkingDisableAuditEntry | PrivateRepositoryForkingEnableAuditEntry | Project | ProjectCard | ProjectColumn | ProjectV2 | ProjectV2Field | ProjectV2Item | ProjectV2ItemFieldDateValue | ProjectV2ItemFieldIterationValue | ProjectV2ItemFieldMultiSelectValue | ProjectV2ItemFieldNumberValue | ProjectV2ItemFieldSingleSelectValue | ProjectV2ItemFieldTextValue | ProjectV2ItemStatusChangedEvent | ProjectV2IterationField | ProjectV2MultiSelectField | ProjectV2SingleSelectField | ProjectV2StatusUpdate | ProjectV2View | ProjectV2Workflow | PublicKey | PullRequest | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewComment | PullRequestReviewThread | PullRequestStack | PullRequestStackEntry | PullRequestThread | Push | PushAllowance | Query | Reaction | ReadyForReviewEvent | Ref | ReferencedEvent | Release | ReleaseAsset | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | RepoAccessAuditEntry | RepoAddMemberAuditEntry | RepoAddTopicAuditEntry | RepoArchivedAuditEntry | RepoChangeMergeSettingAuditEntry | RepoConfigDisableAnonymousGitAccessAuditEntry | RepoConfigDisableCollaboratorsOnlyAuditEntry | RepoConfigDisableContributorsOnlyAuditEntry | RepoConfigDisableSockpuppetDisallowedAuditEntry | RepoConfigEnableAnonymousGitAccessAuditEntry | RepoConfigEnableCollaboratorsOnlyAuditEntry | RepoConfigEnableContributorsOnlyAuditEntry | RepoConfigEnableSockpuppetDisallowedAuditEntry | RepoConfigLockAnonymousGitAccessAuditEntry | RepoConfigUnlockAnonymousGitAccessAuditEntry | RepoCreateAuditEntry | RepoDestroyAuditEntry | RepoRemoveMemberAuditEntry | RepoRemoveTopicAuditEntry | Repository | RepositoryCustomProperty | RepositoryInvitation | RepositoryMigration | RepositoryRule | RepositoryRuleset | RepositoryRulesetBypassActor | RepositoryTopic | RepositoryVisibilityChangeDisableAuditEntry | RepositoryVisibilityChangeEnableAuditEntry | RepositoryVulnerabilityAlert | ReviewDismissalAllowance | ReviewDismissedEvent | ReviewRequest | ReviewRequestRemovedEvent | ReviewRequestedEvent | SavedReply | SecurityAdvisory | SponsorsActivity | SponsorsListing | SponsorsListingFeaturedItem | SponsorsTier | Sponsorship | SponsorshipNewsletter | Status | StatusCheckRollup | StatusContext | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | Tag | Team | TeamAddMemberAuditEntry | TeamAddRepositoryAuditEntry | TeamChangeParentTeamAuditEntry | TeamRemoveMemberAuditEntry | TeamRemoveRepositoryAuditEntry | Topic | TransferredEvent | Tree | UnarchivedEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | User | UserBlockedEvent | UserContentEdit | UserList | UserNamespaceRepository | UserStatus | VerifiableDomain | Workflow | WorkflowRun | WorkflowRunFile) & { __isUnion?: true }
 
 
 /** The possible values for the notification restriction setting. */
@@ -12463,7 +12491,7 @@ export interface Organization {
     pinnedItems: PinnableItemConnection
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining: Scalars['Int']
-    /** The planning statuses issues in the organization's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The planning statuses issues in the organization's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     planningStatuses: (PlanningStatusConnection | null)
     /**
      * @deprecated Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.
@@ -12635,7 +12663,7 @@ export interface OrganizationCopilotCodeReviewDefaultEffort {
 
 
 /** The default Copilot code review effort to set for an organization. For more information, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
-export type OrganizationCopilotCodeReviewEffortSetting = 'INHERIT' | 'LITE' | 'BALANCED' | 'MAX' | 'DYNAMIC'
+export type OrganizationCopilotCodeReviewEffortSetting = 'INHERIT' | 'LITE' | 'BALANCED' | 'MAX' | 'ADAPTIVE'
 
 
 /** The organization's configured and effective Copilot code review policy. */
@@ -13553,7 +13581,7 @@ export interface PinnedIssueEdge {
 export type PinnedIssueFieldOrderField = 'POSITION'
 
 
-/** A planning status an issue can be in. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+/** A planning status an issue can be in. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
 export interface PlanningStatus {
     /** The category of the planning status, which decides whether the issue is open or closed. */
     category: PlanningStatusCategory
@@ -13565,9 +13593,9 @@ export interface PlanningStatus {
 }
 
 
-/** The category of a planning status, which decides whether the issue is open or closed. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+/** The category of a planning status, which decides whether the issue is open or closed. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
 export interface PlanningStatusCategory {
-    /** A stable identifier for the category, such as `new`, `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added. */
+    /** A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added. */
     key: Scalars['String']
     /** The display name of the category. */
     name: Scalars['String']
@@ -15389,6 +15417,8 @@ export interface PullRequest {
     id: Scalars['ID']
     /** Check if this comment was edited and includes an edit with the creation data */
     includesCreatedEdit: Scalars['Boolean']
+    /** Indicates whether the pull request is archived. */
+    isArchived: Scalars['Boolean']
     /** The head and base repositories are different. */
     isCrossRepository: Scalars['Boolean']
     /** Identifies if the pull request is a draft. */
@@ -15840,6 +15870,8 @@ export interface PullRequestReviewComment {
     bodyText: Scalars['String']
     /** Identifies the commit associated with the comment. */
     commit: (Commit | null)
+    /** The Copilot code review severity of this comment, or null if unavailable. */
+    copilotCodeReviewSeverity: (CopilotCodeReviewSeverity | null)
     /** Sources reported as contributing to this comment; may be incomplete. */
     copilotCodeReviewSources: CopilotCodeReviewSource[]
     /** Identifies when the comment was created. */
@@ -16039,6 +16071,8 @@ export interface PullRequestReviewThread {
     pullRequest: PullRequest
     /** Identifies the repository associated with this thread. */
     repository: Repository
+    /** The reason this thread was resolved, if one was recorded. Currently only Copilot code review threads record a reason. */
+    resolutionReason: (PullRequestReviewThreadResolutionReason | null)
     /** The user who resolved this thread */
     resolvedBy: (User | null)
     /** The side of the diff that the first line of the thread starts on (multi-line only) */
@@ -16240,7 +16274,7 @@ export interface PullRequestTimelineItemEdge {
 
 
 /** An item in a pull request timeline */
-export type PullRequestTimelineItems = (AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | ClosedEvent | CommentDeletedEvent | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DeployedEvent | DeploymentEnvironmentChangedEvent | DisconnectedEvent | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldRemovedEvent | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | LabeledEvent | LockedEvent | MarkedAsDuplicateEvent | MentionedEvent | MergedEvent | MilestonedEvent | MovedColumnsInProjectEvent | ParentIssueAddedEvent | ParentIssueRemovedEvent | PinnedEvent | ProjectV2ItemStatusChangedEvent | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewThread | PullRequestRevisionMarker | ReadyForReviewEvent | ReferencedEvent | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | ReviewDismissedEvent | ReviewRequestRemovedEvent | ReviewRequestedEvent | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | TransferredEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | UserBlockedEvent) & { __isUnion?: true }
+export type PullRequestTimelineItems = (AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | ArchivedEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | ClosedEvent | CommentDeletedEvent | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DeployedEvent | DeploymentEnvironmentChangedEvent | DisconnectedEvent | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldRemovedEvent | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | LabeledEvent | LockedEvent | MarkedAsDuplicateEvent | MentionedEvent | MergedEvent | MilestonedEvent | MovedColumnsInProjectEvent | ParentIssueAddedEvent | ParentIssueRemovedEvent | PinnedEvent | ProjectV2ItemStatusChangedEvent | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewThread | PullRequestRevisionMarker | ReadyForReviewEvent | ReferencedEvent | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | ReviewDismissedEvent | ReviewRequestRemovedEvent | ReviewRequestedEvent | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | TransferredEvent | UnarchivedEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | UserBlockedEvent) & { __isUnion?: true }
 
 
 /** The connection type for PullRequestTimelineItems. */
@@ -19416,7 +19450,7 @@ export interface Repository {
     pinnedIssues: (PinnedIssueConnection | null)
     /** Returns information about the availability of certain features and limits based on the repository's billing plan. */
     planFeatures: RepositoryPlanFeatures
-    /** The planning statuses issues in this repository can be in, or null when issue statuses aren't available for this repository or viewer. Planning statuses are returned in display order. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The planning statuses issues in this repository can be in, or null when issue statuses aren't available for this repository or viewer. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     planningStatuses: (PlanningStatusConnection | null)
     /** The primary language of the repository's code. */
     primaryLanguage: (Language | null)
@@ -19663,13 +19697,15 @@ export interface RepositoryCopilotCodeReviewEffort {
 
 
 /** The Copilot code review effort to set for a repository. For more information, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
-export type RepositoryCopilotCodeReviewEffortSetting = 'INHERIT' | 'LITE' | 'BALANCED' | 'MAX' | 'DYNAMIC'
+export type RepositoryCopilotCodeReviewEffortSetting = 'INHERIT' | 'LITE' | 'BALANCED' | 'MAX' | 'ADAPTIVE'
 
 
 /** A repository's Copilot code review settings. These settings tune reviews; they do not enable Copilot code review. */
 export interface RepositoryCopilotCodeReviewSettings {
     /** The review efforts that can currently be set for this repository, in display order. */
     availableReviewEfforts: CopilotCodeReviewEffortLevel[]
+    /** Whether reviews can use public repository search. */
+    crossRepoContextEnabled: Scalars['Boolean']
     /** Whether reviews use the repository's custom instructions. */
     customInstructionsEnabled: Scalars['Boolean']
     /** Whether reviews can use MCP servers. */
@@ -20055,7 +20091,7 @@ export type RepositoryRuleOrderField = 'UPDATED_AT' | 'CREATED_AT' | 'TYPE'
 
 
 /** The rule types supported in rulesets */
-export type RepositoryRuleType = 'CREATION' | 'UPDATE' | 'DELETION' | 'REQUIRED_LINEAR_HISTORY' | 'MERGE_QUEUE' | 'REQUIRED_REVIEW_THREAD_RESOLUTION' | 'REQUIRED_DEPLOYMENTS' | 'REQUIRED_SIGNATURES' | 'PULL_REQUEST' | 'REQUIRED_STATUS_CHECKS' | 'REQUIRED_WORKFLOW_STATUS_CHECKS' | 'NON_FAST_FORWARD' | 'AUTHORIZATION' | 'TAG' | 'MERGE_QUEUE_LOCKED_REF' | 'LOCK_BRANCH' | 'MAX_REF_UPDATES' | 'COMMIT_MESSAGE_PATTERN' | 'COMMIT_AUTHOR_EMAIL_PATTERN' | 'COMMITTER_EMAIL_PATTERN' | 'BRANCH_NAME_PATTERN' | 'TAG_NAME_PATTERN' | 'WORKFLOWS' | 'WORKFLOW_UPDATES' | 'CODE_SCANNING' | 'CODE_QUALITY' | 'CODE_COVERAGE' | 'COPILOT_CODE_REVIEW' | 'LICENSE_COMPLIANCE_SCANNING' | 'FILE_PATH_RESTRICTION' | 'MAX_FILE_PATH_LENGTH' | 'FILE_EXTENSION_RESTRICTION' | 'MAX_FILE_SIZE' | 'SECRET_SCANNING'
+export type RepositoryRuleType = 'CREATION' | 'UPDATE' | 'DELETION' | 'REQUIRED_LINEAR_HISTORY' | 'MERGE_QUEUE' | 'REQUIRED_REVIEW_THREAD_RESOLUTION' | 'REQUIRED_DEPLOYMENTS' | 'REQUIRED_SIGNATURES' | 'PULL_REQUEST' | 'REQUIRED_STATUS_CHECKS' | 'REQUIRED_WORKFLOW_STATUS_CHECKS' | 'NON_FAST_FORWARD' | 'AUTHORIZATION' | 'TAG' | 'MERGE_QUEUE_LOCKED_REF' | 'LOCK_BRANCH' | 'MAX_REF_UPDATES' | 'COMMIT_MESSAGE_PATTERN' | 'COMMIT_AUTHOR_EMAIL_PATTERN' | 'COMMITTER_EMAIL_PATTERN' | 'BRANCH_NAME_PATTERN' | 'TAG_NAME_PATTERN' | 'WORKFLOWS' | 'WORKFLOW_UPDATES' | 'CODE_SCANNING' | 'CODE_QUALITY' | 'CODE_COVERAGE' | 'COPILOT_CODE_REVIEW' | 'LICENSE_COMPLIANCE_SCANNING' | 'FILE_PATH_RESTRICTION' | 'MAX_FILE_PATH_LENGTH' | 'FILE_EXTENSION_RESTRICTION' | 'MAX_FILE_SIZE' | 'SECRET_SCANNING' | 'UNKNOWN'
 
 
 /** A repository ruleset. */
@@ -23263,6 +23299,20 @@ export interface UnarchiveRepositoryPayload {
 }
 
 
+/** Represents an 'unarchived' event on a given pull request. */
+export interface UnarchivedEvent {
+    /** Identifies the actor who performed the event. */
+    actor: (Actor | null)
+    /** Identifies the date and time when the object was created. */
+    createdAt: Scalars['DateTime']
+    /** The Node ID of the UnarchivedEvent object */
+    id: Scalars['ID']
+    /** PullRequest referenced by event. */
+    pullRequest: (PullRequest | null)
+    __typename: 'UnarchivedEvent'
+}
+
+
 /** Represents an 'unassigned' event on any assignable object. */
 export interface UnassignedEvent {
     /** Identifies the actor who performed the event. */
@@ -24432,7 +24482,7 @@ export interface User {
     pinnedItems: PinnableItemConnection
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining: Scalars['Int']
-    /** The planning statuses issues in the user's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The planning statuses issues in the user's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     planningStatuses: (PlanningStatusConnection | null)
     /**
      * @deprecated Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.
@@ -25065,7 +25115,7 @@ export interface WorkflowsParameters {
     __typename: 'WorkflowsParameters'
 }
 
-export type _Entity = (AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | App | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | Blob | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | Bot | BranchProtectionRule | BypassForcePushAllowance | BypassPullRequestAllowance | CWE | CheckRun | CheckSuite | ClosedEvent | CodeOfConduct | CommentDeletedEvent | Commit | CommitComment | CommitCommentThread | Comparison | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DependencyGraphManifest | DeployKey | DeployedEvent | Deployment | DeploymentEnvironmentChangedEvent | DeploymentReview | DeploymentStatus | DisconnectedEvent | Discussion | DiscussionCategory | DiscussionComment | DiscussionPoll | DiscussionPollOption | DraftIssue | Enterprise | EnterpriseAdministratorInvitation | EnterpriseIdentityProvider | EnterpriseMemberInvitation | EnterpriseRepositoryInfo | EnterpriseServerInstallation | EnterpriseServerUserAccount | EnterpriseServerUserAccountEmail | EnterpriseServerUserAccountsUpload | EnterpriseTeam | EnterpriseUserAccount | Environment | ExternalIdentity | Gist | GistComment | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IpAllowListEntry | Issue | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldDate | IssueFieldDateValue | IssueFieldMultiSelect | IssueFieldMultiSelectValue | IssueFieldNumber | IssueFieldNumberValue | IssueFieldRemovedEvent | IssueFieldSingleSelect | IssueFieldSingleSelectOption | IssueFieldSingleSelectValue | IssueFieldText | IssueFieldTextValue | IssueType | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | Label | LabeledEvent | Language | License | LinkedBranch | LockedEvent | Mannequin | MarkedAsDuplicateEvent | MarketplaceCategory | MarketplaceListing | MemberFeatureRequestNotification | MembersCanDeleteReposClearAuditEntry | MembersCanDeleteReposDisableAuditEntry | MembersCanDeleteReposEnableAuditEntry | MentionedEvent | MergeQueue | MergeQueueEntry | MergedEvent | MigrationSource | Milestone | MilestonedEvent | MovedColumnsInProjectEvent | OIDCProvider | OauthApplicationCreateAuditEntry | OrgAddBillingManagerAuditEntry | OrgAddMemberAuditEntry | OrgBlockUserAuditEntry | OrgConfigDisableCollaboratorsOnlyAuditEntry | OrgConfigEnableCollaboratorsOnlyAuditEntry | OrgCreateAuditEntry | OrgDisableOauthAppRestrictionsAuditEntry | OrgDisableSamlAuditEntry | OrgDisableTwoFactorRequirementAuditEntry | OrgEnableOauthAppRestrictionsAuditEntry | OrgEnableSamlAuditEntry | OrgEnableTwoFactorRequirementAuditEntry | OrgInviteMemberAuditEntry | OrgInviteToBusinessAuditEntry | OrgOauthAppAccessApprovedAuditEntry | OrgOauthAppAccessBlockedAuditEntry | OrgOauthAppAccessDeniedAuditEntry | OrgOauthAppAccessRequestedAuditEntry | OrgOauthAppAccessUnblockedAuditEntry | OrgRemoveBillingManagerAuditEntry | OrgRemoveMemberAuditEntry | OrgRemoveOutsideCollaboratorAuditEntry | OrgRestoreMemberAuditEntry | OrgUnblockUserAuditEntry | OrgUpdateDefaultRepositoryPermissionAuditEntry | OrgUpdateMemberAuditEntry | OrgUpdateMemberRepositoryCreationPermissionAuditEntry | OrgUpdateMemberRepositoryInvitationPermissionAuditEntry | Organization | OrganizationIdentityProvider | OrganizationInvitation | Package | PackageFile | PackageTag | PackageVersion | ParentIssueAddedEvent | ParentIssueRemovedEvent | PendingAssigneeSuggestion | PendingCloseSuggestion | PendingFieldSuggestion | PendingLabelSuggestion | PendingTypeSuggestion | PinnedDiscussion | PinnedEnvironment | PinnedEvent | PinnedIssue | PinnedIssueComment | PlanningStatus | PrivateRepositoryForkingDisableAuditEntry | PrivateRepositoryForkingEnableAuditEntry | Project | ProjectCard | ProjectColumn | ProjectV2 | ProjectV2Field | ProjectV2Item | ProjectV2ItemFieldDateValue | ProjectV2ItemFieldIterationValue | ProjectV2ItemFieldMultiSelectValue | ProjectV2ItemFieldNumberValue | ProjectV2ItemFieldSingleSelectValue | ProjectV2ItemFieldTextValue | ProjectV2ItemStatusChangedEvent | ProjectV2IterationField | ProjectV2MultiSelectField | ProjectV2SingleSelectField | ProjectV2StatusUpdate | ProjectV2View | ProjectV2Workflow | PublicKey | PullRequest | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewComment | PullRequestReviewThread | PullRequestStack | PullRequestStackEntry | PullRequestThread | Push | PushAllowance | Query | Reaction | ReadyForReviewEvent | Ref | ReferencedEvent | Release | ReleaseAsset | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | RepoAccessAuditEntry | RepoAddMemberAuditEntry | RepoAddTopicAuditEntry | RepoArchivedAuditEntry | RepoChangeMergeSettingAuditEntry | RepoConfigDisableAnonymousGitAccessAuditEntry | RepoConfigDisableCollaboratorsOnlyAuditEntry | RepoConfigDisableContributorsOnlyAuditEntry | RepoConfigDisableSockpuppetDisallowedAuditEntry | RepoConfigEnableAnonymousGitAccessAuditEntry | RepoConfigEnableCollaboratorsOnlyAuditEntry | RepoConfigEnableContributorsOnlyAuditEntry | RepoConfigEnableSockpuppetDisallowedAuditEntry | RepoConfigLockAnonymousGitAccessAuditEntry | RepoConfigUnlockAnonymousGitAccessAuditEntry | RepoCreateAuditEntry | RepoDestroyAuditEntry | RepoRemoveMemberAuditEntry | RepoRemoveTopicAuditEntry | Repository | RepositoryCustomProperty | RepositoryInvitation | RepositoryMigration | RepositoryRule | RepositoryRuleset | RepositoryRulesetBypassActor | RepositoryTopic | RepositoryVisibilityChangeDisableAuditEntry | RepositoryVisibilityChangeEnableAuditEntry | RepositoryVulnerabilityAlert | ReviewDismissalAllowance | ReviewDismissedEvent | ReviewRequest | ReviewRequestRemovedEvent | ReviewRequestedEvent | SavedReply | SecurityAdvisory | SponsorsActivity | SponsorsListing | SponsorsListingFeaturedItem | SponsorsTier | Sponsorship | SponsorshipNewsletter | Status | StatusCheckRollup | StatusContext | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | Team | TeamAddMemberAuditEntry | TeamAddRepositoryAuditEntry | TeamChangeParentTeamAuditEntry | TeamRemoveMemberAuditEntry | TeamRemoveRepositoryAuditEntry | Topic | TransferredEvent | Tree | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | User | UserBlockedEvent | UserContentEdit | UserList | UserNamespaceRepository | UserStatus | VerifiableDomain | Workflow | WorkflowRun | WorkflowRunFile) & { __isUnion?: true }
+export type _Entity = (AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | App | ArchivedEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | Blob | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | Bot | BranchProtectionRule | BypassForcePushAllowance | BypassPullRequestAllowance | CWE | CheckRun | CheckSuite | ClosedEvent | CodeOfConduct | CommentDeletedEvent | Commit | CommitComment | CommitCommentThread | Comparison | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DependencyGraphManifest | DeployKey | DeployedEvent | Deployment | DeploymentEnvironmentChangedEvent | DeploymentReview | DeploymentStatus | DisconnectedEvent | Discussion | DiscussionCategory | DiscussionComment | DiscussionPoll | DiscussionPollOption | DraftIssue | Enterprise | EnterpriseAdministratorInvitation | EnterpriseIdentityProvider | EnterpriseMemberInvitation | EnterpriseRepositoryInfo | EnterpriseServerInstallation | EnterpriseServerUserAccount | EnterpriseServerUserAccountEmail | EnterpriseServerUserAccountsUpload | EnterpriseTeam | EnterpriseUserAccount | Environment | ExternalIdentity | Gist | GistComment | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IpAllowListEntry | Issue | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldDate | IssueFieldDateValue | IssueFieldMultiSelect | IssueFieldMultiSelectValue | IssueFieldNumber | IssueFieldNumberValue | IssueFieldRemovedEvent | IssueFieldSingleSelect | IssueFieldSingleSelectOption | IssueFieldSingleSelectValue | IssueFieldText | IssueFieldTextValue | IssueType | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | Label | LabeledEvent | Language | License | LinkedBranch | LockedEvent | Mannequin | MarkedAsDuplicateEvent | MarketplaceCategory | MarketplaceListing | MemberFeatureRequestNotification | MembersCanDeleteReposClearAuditEntry | MembersCanDeleteReposDisableAuditEntry | MembersCanDeleteReposEnableAuditEntry | MentionedEvent | MergeQueue | MergeQueueEntry | MergedEvent | MigrationSource | Milestone | MilestonedEvent | MovedColumnsInProjectEvent | OIDCProvider | OauthApplicationCreateAuditEntry | OrgAddBillingManagerAuditEntry | OrgAddMemberAuditEntry | OrgBlockUserAuditEntry | OrgConfigDisableCollaboratorsOnlyAuditEntry | OrgConfigEnableCollaboratorsOnlyAuditEntry | OrgCreateAuditEntry | OrgDisableOauthAppRestrictionsAuditEntry | OrgDisableSamlAuditEntry | OrgDisableTwoFactorRequirementAuditEntry | OrgEnableOauthAppRestrictionsAuditEntry | OrgEnableSamlAuditEntry | OrgEnableTwoFactorRequirementAuditEntry | OrgInviteMemberAuditEntry | OrgInviteToBusinessAuditEntry | OrgOauthAppAccessApprovedAuditEntry | OrgOauthAppAccessBlockedAuditEntry | OrgOauthAppAccessDeniedAuditEntry | OrgOauthAppAccessRequestedAuditEntry | OrgOauthAppAccessUnblockedAuditEntry | OrgRemoveBillingManagerAuditEntry | OrgRemoveMemberAuditEntry | OrgRemoveOutsideCollaboratorAuditEntry | OrgRestoreMemberAuditEntry | OrgUnblockUserAuditEntry | OrgUpdateDefaultRepositoryPermissionAuditEntry | OrgUpdateMemberAuditEntry | OrgUpdateMemberRepositoryCreationPermissionAuditEntry | OrgUpdateMemberRepositoryInvitationPermissionAuditEntry | Organization | OrganizationIdentityProvider | OrganizationInvitation | Package | PackageFile | PackageTag | PackageVersion | ParentIssueAddedEvent | ParentIssueRemovedEvent | PendingAssigneeSuggestion | PendingCloseSuggestion | PendingFieldSuggestion | PendingLabelSuggestion | PendingTypeSuggestion | PinnedDiscussion | PinnedEnvironment | PinnedEvent | PinnedIssue | PinnedIssueComment | PlanningStatus | PrivateRepositoryForkingDisableAuditEntry | PrivateRepositoryForkingEnableAuditEntry | Project | ProjectCard | ProjectColumn | ProjectV2 | ProjectV2Field | ProjectV2Item | ProjectV2ItemFieldDateValue | ProjectV2ItemFieldIterationValue | ProjectV2ItemFieldMultiSelectValue | ProjectV2ItemFieldNumberValue | ProjectV2ItemFieldSingleSelectValue | ProjectV2ItemFieldTextValue | ProjectV2ItemStatusChangedEvent | ProjectV2IterationField | ProjectV2MultiSelectField | ProjectV2SingleSelectField | ProjectV2StatusUpdate | ProjectV2View | ProjectV2Workflow | PublicKey | PullRequest | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewComment | PullRequestReviewThread | PullRequestStack | PullRequestStackEntry | PullRequestThread | Push | PushAllowance | Query | Reaction | ReadyForReviewEvent | Ref | ReferencedEvent | Release | ReleaseAsset | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | RepoAccessAuditEntry | RepoAddMemberAuditEntry | RepoAddTopicAuditEntry | RepoArchivedAuditEntry | RepoChangeMergeSettingAuditEntry | RepoConfigDisableAnonymousGitAccessAuditEntry | RepoConfigDisableCollaboratorsOnlyAuditEntry | RepoConfigDisableContributorsOnlyAuditEntry | RepoConfigDisableSockpuppetDisallowedAuditEntry | RepoConfigEnableAnonymousGitAccessAuditEntry | RepoConfigEnableCollaboratorsOnlyAuditEntry | RepoConfigEnableContributorsOnlyAuditEntry | RepoConfigEnableSockpuppetDisallowedAuditEntry | RepoConfigLockAnonymousGitAccessAuditEntry | RepoConfigUnlockAnonymousGitAccessAuditEntry | RepoCreateAuditEntry | RepoDestroyAuditEntry | RepoRemoveMemberAuditEntry | RepoRemoveTopicAuditEntry | Repository | RepositoryCustomProperty | RepositoryInvitation | RepositoryMigration | RepositoryRule | RepositoryRuleset | RepositoryRulesetBypassActor | RepositoryTopic | RepositoryVisibilityChangeDisableAuditEntry | RepositoryVisibilityChangeEnableAuditEntry | RepositoryVulnerabilityAlert | ReviewDismissalAllowance | ReviewDismissedEvent | ReviewRequest | ReviewRequestRemovedEvent | ReviewRequestedEvent | SavedReply | SecurityAdvisory | SponsorsActivity | SponsorsListing | SponsorsListingFeaturedItem | SponsorsTier | Sponsorship | SponsorshipNewsletter | Status | StatusCheckRollup | StatusContext | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | Team | TeamAddMemberAuditEntry | TeamAddRepositoryAuditEntry | TeamChangeParentTeamAuditEntry | TeamRemoveMemberAuditEntry | TeamRemoveRepositoryAuditEntry | Topic | TransferredEvent | Tree | UnarchivedEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | User | UserBlockedEvent | UserContentEdit | UserList | UserNamespaceRepository | UserStatus | VerifiableDomain | Workflow | WorkflowRun | WorkflowRunFile) & { __isUnion?: true }
 
 
 /** Autogenerated input type of AbortQueuedMigrations */
@@ -26199,6 +26249,21 @@ export interface ArchiveRepositoryPayloadGenqlSelection{
     clientMutationId?: boolean | number
     /** The repository that was marked as archived. */
     repository?: RepositoryGenqlSelection
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
+/** Represents an 'archived' event on a given pull request. */
+export interface ArchivedEventGenqlSelection{
+    /** Identifies the actor who performed the event. */
+    actor?: ActorGenqlSelection
+    /** Identifies the date and time when the object was created. */
+    createdAt?: boolean | number
+    /** The Node ID of the ArchivedEvent object */
+    id?: boolean | number
+    /** PullRequest referenced by event. */
+    pullRequest?: PullRequestGenqlSelection
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -29270,12 +29335,18 @@ reviewOnPush?: (Scalars['Boolean'] | null)}
 
 /** A validated source reported as contributing to a Copilot code review comment. */
 export interface CopilotCodeReviewSourceGenqlSelection{
+    /** The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers. */
+    contributorId?: boolean | number
     /** The kind of contributing source. */
     kind?: boolean | number
     /** The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming". */
     name?: boolean | number
     /** The validated repository-relative source path, if available. Commit OIDs are not exposed. */
     path?: boolean | number
+    /** The display name of the plugin that supplied the custom agent, if known. */
+    pluginName?: boolean | number
+    /** Where the custom agent comes from, if known. */
+    scope?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -29756,7 +29827,7 @@ issueTypeId?: (Scalars['ID'] | null),
 parentIssueId?: (Scalars['ID'] | null),
 /** An array of issue fields to set on the issue during creation */
 issueFields?: (IssueFieldCreateOrUpdateInput[] | null),
-/** The Node ID of the planning status the issue starts in. It must be an open one listed in the owner's planningStatuses. If you don't have permission to set the status, it's ignored and the issue starts in Backlog. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+/** The Node ID of the planning status the issue starts in. It must be an open one listed in the owner's planningStatuses. If you don't have permission to set the status, it's ignored and the issue starts in Backlog. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
 statusId?: (Scalars['ID'] | null),
 /** Configuration for assigning Copilot to this issue. */
 agentAssignment?: (AgentAssignmentInput | null)}
@@ -32949,18 +33020,18 @@ export interface EnterpriseBillingInfoGenqlSelection{
      */
     assetPacks?: boolean | number
     /**
-     * @deprecated Quotas based on LFS data packs have been removed. May return 0.
-     * The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
+     * @deprecated Quotas based on LFS data packs have been removed. Always returns 0.
+     * The bandwidth quota in GB for all organizations owned by the enterprise. Quotas based on LFS data packs have been removed. Always returns 0.
      */
     bandwidthQuota?: boolean | number
     /**
-     * @deprecated LFS bandwidth usage is now reported through the REST API. May return 0.
-     * The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
+     * @deprecated LFS bandwidth usage is now reported through the REST API. Always returns 0.
+     * The bandwidth usage in GB for all organizations owned by the enterprise. LFS bandwidth usage is now reported through the REST API. Always returns 0.
      */
     bandwidthUsage?: boolean | number
     /**
-     * @deprecated Quotas based on LFS data packs have been removed. May return 0.
-     * The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.
+     * @deprecated Quotas based on LFS data packs have been removed. Always returns 0.
+     * The bandwidth usage as a percentage of the bandwidth quota. Quotas based on LFS data packs have been removed. Always returns 0.
      */
     bandwidthUsagePercentage?: boolean | number
     /** The storage quota in GB for all organizations owned by the enterprise. */
@@ -35642,7 +35713,7 @@ export interface IssueGenqlSelection{
      * 
      */
     enableDuplicate?: (Scalars['Boolean'] | null)} }
-    /** The status of this issue, or null when it has none or issue statuses aren't available in the repository. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The status of this issue, or null when it has none or issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     status?: PlanningStatusGenqlSelection
     /** A list of sub-issues associated with the Issue. */
     subIssues?: (IssueConnectionGenqlSelection & { __args?: {
@@ -35757,7 +35828,7 @@ export interface IssueGenqlSelection{
     viewerCanSetFields?: boolean | number
     /** Indicates if the viewer can edit the milestone of the issue. */
     viewerCanSetMilestone?: boolean | number
-    /** Whether the viewer can set this issue's status. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     viewerCanSetStatus?: boolean | number
     /** Check if the viewer is able to change their subscription status for the repository. */
     viewerCanSubscribe?: boolean | number
@@ -39516,7 +39587,7 @@ export interface MutationGenqlSelection{
     setIssueFieldValue?: (SetIssueFieldValuePayloadGenqlSelection & { __args: {
     /** Parameters for SetIssueFieldValue */
     input: SetIssueFieldValueInput} })
-    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     setIssueStatus?: (SetIssueStatusPayloadGenqlSelection & { __args: {
     /** Parameters for SetIssueStatus */
     input: SetIssueStatusInput} })
@@ -39962,6 +40033,7 @@ export interface NodeGenqlSelection{
     on_AddedToProjectV2Event?: AddedToProjectV2EventGenqlSelection
     on_AddedToStackEvent?: AddedToStackEventGenqlSelection
     on_App?: AppGenqlSelection
+    on_ArchivedEvent?: ArchivedEventGenqlSelection
     on_AssignedEvent?: AssignedEventGenqlSelection
     on_AutoMergeDisabledEvent?: AutoMergeDisabledEventGenqlSelection
     on_AutoMergeEnabledEvent?: AutoMergeEnabledEventGenqlSelection
@@ -40231,6 +40303,7 @@ export interface NodeGenqlSelection{
     on_Topic?: TopicGenqlSelection
     on_TransferredEvent?: TransferredEventGenqlSelection
     on_Tree?: TreeGenqlSelection
+    on_UnarchivedEvent?: UnarchivedEventGenqlSelection
     on_UnassignedEvent?: UnassignedEventGenqlSelection
     on_UnlabeledEvent?: UnlabeledEventGenqlSelection
     on_UnlockedEvent?: UnlockedEventGenqlSelection
@@ -43654,7 +43727,7 @@ export interface OrganizationGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining?: boolean | number
-    /** The planning statuses issues in the organization's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The planning statuses issues in the organization's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     planningStatuses?: (PlanningStatusConnectionGenqlSelection & { __args?: {
     /** Returns the elements in the list that come after the specified cursor. */
     after?: (Scalars['String'] | null), 
@@ -45388,7 +45461,7 @@ field: PinnedIssueFieldOrderField,
 direction: OrderDirection}
 
 
-/** A planning status an issue can be in. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+/** A planning status an issue can be in. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
 export interface PlanningStatusGenqlSelection{
     /** The category of the planning status, which decides whether the issue is open or closed. */
     category?: PlanningStatusCategoryGenqlSelection
@@ -45401,9 +45474,9 @@ export interface PlanningStatusGenqlSelection{
 }
 
 
-/** The category of a planning status, which decides whether the issue is open or closed. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+/** The category of a planning status, which decides whether the issue is open or closed. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
 export interface PlanningStatusCategoryGenqlSelection{
-    /** A stable identifier for the category, such as `new`, `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added. */
+    /** A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added. */
     key?: boolean | number
     /** The display name of the category. */
     name?: boolean | number
@@ -48007,6 +48080,8 @@ export interface PullRequestGenqlSelection{
     id?: boolean | number
     /** Check if this comment was edited and includes an edit with the creation data */
     includesCreatedEdit?: boolean | number
+    /** Indicates whether the pull request is archived. */
+    isArchived?: boolean | number
     /** The head and base repositories are different. */
     isCrossRepository?: boolean | number
     /** Identifies if the pull request is a draft. */
@@ -48716,6 +48791,8 @@ export interface PullRequestReviewCommentGenqlSelection{
     bodyText?: boolean | number
     /** Identifies the commit associated with the comment. */
     commit?: CommitGenqlSelection
+    /** The Copilot code review severity of this comment, or null if unavailable. */
+    copilotCodeReviewSeverity?: boolean | number
     /** Sources reported as contributing to this comment; may be incomplete. */
     copilotCodeReviewSources?: CopilotCodeReviewSourceGenqlSelection
     /** Identifies when the comment was created. */
@@ -48945,6 +49022,8 @@ export interface PullRequestReviewThreadGenqlSelection{
     pullRequest?: PullRequestGenqlSelection
     /** Identifies the repository associated with this thread. */
     repository?: RepositoryGenqlSelection
+    /** The reason this thread was resolved, if one was recorded. Currently only Copilot code review threads record a reason. */
+    resolutionReason?: boolean | number
     /** The user who resolved this thread */
     resolvedBy?: UserGenqlSelection
     /** The side of the diff that the first line of the thread starts on (multi-line only) */
@@ -49216,6 +49295,7 @@ export interface PullRequestTimelineItemsGenqlSelection{
     on_AddedToProjectEvent?:AddedToProjectEventGenqlSelection,
     on_AddedToProjectV2Event?:AddedToProjectV2EventGenqlSelection,
     on_AddedToStackEvent?:AddedToStackEventGenqlSelection,
+    on_ArchivedEvent?:ArchivedEventGenqlSelection,
     on_AssignedEvent?:AssignedEventGenqlSelection,
     on_AutoMergeDisabledEvent?:AutoMergeDisabledEventGenqlSelection,
     on_AutoMergeEnabledEvent?:AutoMergeEnabledEventGenqlSelection,
@@ -49285,6 +49365,7 @@ export interface PullRequestTimelineItemsGenqlSelection{
     on_SubIssueRemovedEvent?:SubIssueRemovedEventGenqlSelection,
     on_SubscribedEvent?:SubscribedEventGenqlSelection,
     on_TransferredEvent?:TransferredEventGenqlSelection,
+    on_UnarchivedEvent?:UnarchivedEventGenqlSelection,
     on_UnassignedEvent?:UnassignedEventGenqlSelection,
     on_UnlabeledEvent?:UnlabeledEventGenqlSelection,
     on_UnlockedEvent?:UnlockedEventGenqlSelection,
@@ -53449,7 +53530,7 @@ export interface RepositoryGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** Returns information about the availability of certain features and limits based on the repository's billing plan. */
     planFeatures?: RepositoryPlanFeaturesGenqlSelection
-    /** The planning statuses issues in this repository can be in, or null when issue statuses aren't available for this repository or viewer. Planning statuses are returned in display order. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The planning statuses issues in this repository can be in, or null when issue statuses aren't available for this repository or viewer. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     planningStatuses?: (PlanningStatusConnectionGenqlSelection & { __args?: {
     /** Returns the elements in the list that come after the specified cursor. */
     after?: (Scalars['String'] | null), 
@@ -53924,6 +54005,8 @@ export interface RepositoryCopilotCodeReviewEffortGenqlSelection{
 export interface RepositoryCopilotCodeReviewSettingsGenqlSelection{
     /** The review efforts that can currently be set for this repository, in display order. */
     availableReviewEfforts?: boolean | number
+    /** Whether reviews can use public repository search. */
+    crossRepoContextEnabled?: boolean | number
     /** Whether reviews use the repository's custom instructions. */
     customInstructionsEnabled?: boolean | number
     /** Whether reviews can use MCP servers. */
@@ -58901,6 +58984,21 @@ export interface UnarchiveRepositoryPayloadGenqlSelection{
 }
 
 
+/** Represents an 'unarchived' event on a given pull request. */
+export interface UnarchivedEventGenqlSelection{
+    /** Identifies the actor who performed the event. */
+    actor?: ActorGenqlSelection
+    /** Identifies the date and time when the object was created. */
+    createdAt?: boolean | number
+    /** The Node ID of the UnarchivedEvent object */
+    id?: boolean | number
+    /** PullRequest referenced by event. */
+    pullRequest?: PullRequestGenqlSelection
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
 /** Represents an 'unassigned' event on any assignable object. */
 export interface UnassignedEventGenqlSelection{
     /** Identifies the actor who performed the event. */
@@ -60220,7 +60318,7 @@ labels?: (LabelUpdateInput[] | null),
 state?: (IssueState | null),
 /** The desired issue state, with optional rationale, state reason, or duplicate reference. Mutually exclusive with `state`. */
 stateInput?: (IssueStateUpdateInput | null),
-/** The Node ID of the planning status to move the issue into. It must be one listed in the owner's planningStatuses. The planning status decides whether the issue is open or closed and why, so the issue is closed or reopened if needed. `state` or `stateInput` can also be sent, but only with the same state and close reason as the planning status, and without `suggest: true`. When the planning status closes the issue, `stateInput.rationale` is used as the close rationale, and a Duplicate planning status takes the issue it duplicates from `stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+/** The Node ID of the planning status to move the issue into. It must be one listed in the owner's planningStatuses. The planning status decides whether the issue is open or closed and why, so the issue is closed or reopened if needed. `state` or `stateInput` can also be sent, but only with the same state and close reason as the planning status, and without `suggest: true`. When the planning status closes the issue, `stateInput.rationale` is used as the close rationale, and a Duplicate planning status takes the issue it duplicates from `stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
 statusId?: (Scalars['ID'] | null),
 /** An array of Node IDs for projects associated with this issue. */
 projectIds?: (Scalars['ID'][] | null),
@@ -60950,7 +61048,9 @@ severityFilter?: (CopilotCodeReviewSeverityFilter | null),
 /** Whether reviews use the repository's custom instructions. */
 customInstructionsEnabled?: (Scalars['Boolean'] | null),
 /** Whether reviews can use MCP servers. */
-mcpEnabled?: (Scalars['Boolean'] | null)}
+mcpEnabled?: (Scalars['Boolean'] | null),
+/** Whether reviews can use public repository search. Can only be set when the public repository search setting is available for the repository. */
+crossRepoContextEnabled?: (Scalars['Boolean'] | null)}
 
 
 /** Autogenerated return type of UpdateRepositoryCopilotCodeReviewSettings. */
@@ -61587,7 +61687,7 @@ export interface UserGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining?: boolean | number
-    /** The planning statuses issues in the user's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in preview and only available to accounts enrolled in the preview. */
+    /** The planning statuses issues in the user's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
     planningStatuses?: (PlanningStatusConnectionGenqlSelection & { __args?: {
     /** Returns the elements in the list that come after the specified cursor. */
     after?: (Scalars['String'] | null), 
@@ -62667,6 +62767,7 @@ export interface _EntityGenqlSelection{
     on_AddedToProjectV2Event?:AddedToProjectV2EventGenqlSelection,
     on_AddedToStackEvent?:AddedToStackEventGenqlSelection,
     on_App?:AppGenqlSelection,
+    on_ArchivedEvent?:ArchivedEventGenqlSelection,
     on_AssignedEvent?:AssignedEventGenqlSelection,
     on_AutoMergeDisabledEvent?:AutoMergeDisabledEventGenqlSelection,
     on_AutoMergeEnabledEvent?:AutoMergeEnabledEventGenqlSelection,
@@ -62934,6 +63035,7 @@ export interface _EntityGenqlSelection{
     on_Topic?:TopicGenqlSelection,
     on_TransferredEvent?:TransferredEventGenqlSelection,
     on_Tree?:TreeGenqlSelection,
+    on_UnarchivedEvent?:UnarchivedEventGenqlSelection,
     on_UnassignedEvent?:UnassignedEventGenqlSelection,
     on_UnlabeledEvent?:UnlabeledEventGenqlSelection,
     on_UnlockedEvent?:UnlockedEventGenqlSelection,
@@ -63373,6 +63475,14 @@ export interface _EntityGenqlSelection{
     export const isArchiveRepositoryPayload = (obj?: { __typename?: any } | null): obj is ArchiveRepositoryPayload => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isArchiveRepositoryPayload"')
       return ArchiveRepositoryPayload_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const ArchivedEvent_possibleTypes: string[] = ['ArchivedEvent']
+    export const isArchivedEvent = (obj?: { __typename?: any } | null): obj is ArchivedEvent => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isArchivedEvent"')
+      return ArchivedEvent_possibleTypes.includes(obj.__typename)
     }
     
 
@@ -67089,7 +67199,7 @@ export interface _EntityGenqlSelection{
     
 
 
-    const Node_possibleTypes: string[] = ['AddedToMergeQueueEvent','AddedToProjectEvent','AddedToProjectV2Event','AddedToStackEvent','App','AssignedEvent','AutoMergeDisabledEvent','AutoMergeEnabledEvent','AutoRebaseEnabledEvent','AutoSquashEnabledEvent','AutomaticBaseChangeFailedEvent','AutomaticBaseChangeSucceededEvent','BaseRefChangedEvent','BaseRefDeletedEvent','BaseRefForcePushedEvent','Blob','BlockedByAddedEvent','BlockedByRemovedEvent','BlockingAddedEvent','BlockingRemovedEvent','Bot','BranchProtectionRule','BypassForcePushAllowance','BypassPullRequestAllowance','CWE','CheckRun','CheckSuite','ClosedEvent','CodeOfConduct','CommentDeletedEvent','Commit','CommitComment','CommitCommentThread','Comparison','ConnectedEvent','ConvertToDraftEvent','ConvertedFromDraftEvent','ConvertedNoteToIssueEvent','ConvertedToDiscussionEvent','CrossReferencedEvent','DemilestonedEvent','DependencyGraphManifest','DeployKey','DeployedEvent','Deployment','DeploymentEnvironmentChangedEvent','DeploymentReview','DeploymentStatus','DisconnectedEvent','Discussion','DiscussionCategory','DiscussionComment','DiscussionPoll','DiscussionPollOption','DraftIssue','Enterprise','EnterpriseAdministratorInvitation','EnterpriseIdentityProvider','EnterpriseMemberInvitation','EnterpriseRepositoryInfo','EnterpriseServerInstallation','EnterpriseServerUserAccount','EnterpriseServerUserAccountEmail','EnterpriseServerUserAccountsUpload','EnterpriseTeam','EnterpriseUserAccount','Environment','ExternalIdentity','Gist','GistComment','HeadRefDeletedEvent','HeadRefForcePushedEvent','HeadRefRestoredEvent','IpAllowListEntry','Issue','IssueComment','IssueCommentPinnedEvent','IssueCommentUnpinnedEvent','IssueFieldAddedEvent','IssueFieldChangedEvent','IssueFieldDate','IssueFieldDateValue','IssueFieldMultiSelect','IssueFieldMultiSelectValue','IssueFieldNumber','IssueFieldNumberValue','IssueFieldRemovedEvent','IssueFieldSingleSelect','IssueFieldSingleSelectOption','IssueFieldSingleSelectValue','IssueFieldText','IssueFieldTextValue','IssueType','IssueTypeAddedEvent','IssueTypeChangedEvent','IssueTypeRemovedEvent','Label','LabeledEvent','Language','License','LinkedBranch','LockedEvent','Mannequin','MarkedAsDuplicateEvent','MarketplaceCategory','MarketplaceListing','MemberFeatureRequestNotification','MembersCanDeleteReposClearAuditEntry','MembersCanDeleteReposDisableAuditEntry','MembersCanDeleteReposEnableAuditEntry','MentionedEvent','MergeQueue','MergeQueueEntry','MergedEvent','MigrationSource','Milestone','MilestonedEvent','MovedColumnsInProjectEvent','OIDCProvider','OauthApplicationCreateAuditEntry','OrgAddBillingManagerAuditEntry','OrgAddMemberAuditEntry','OrgBlockUserAuditEntry','OrgConfigDisableCollaboratorsOnlyAuditEntry','OrgConfigEnableCollaboratorsOnlyAuditEntry','OrgCreateAuditEntry','OrgDisableOauthAppRestrictionsAuditEntry','OrgDisableSamlAuditEntry','OrgDisableTwoFactorRequirementAuditEntry','OrgEnableOauthAppRestrictionsAuditEntry','OrgEnableSamlAuditEntry','OrgEnableTwoFactorRequirementAuditEntry','OrgInviteMemberAuditEntry','OrgInviteToBusinessAuditEntry','OrgOauthAppAccessApprovedAuditEntry','OrgOauthAppAccessBlockedAuditEntry','OrgOauthAppAccessDeniedAuditEntry','OrgOauthAppAccessRequestedAuditEntry','OrgOauthAppAccessUnblockedAuditEntry','OrgRemoveBillingManagerAuditEntry','OrgRemoveMemberAuditEntry','OrgRemoveOutsideCollaboratorAuditEntry','OrgRestoreMemberAuditEntry','OrgUnblockUserAuditEntry','OrgUpdateDefaultRepositoryPermissionAuditEntry','OrgUpdateMemberAuditEntry','OrgUpdateMemberRepositoryCreationPermissionAuditEntry','OrgUpdateMemberRepositoryInvitationPermissionAuditEntry','Organization','OrganizationIdentityProvider','OrganizationInvitation','OrganizationMigration','Package','PackageFile','PackageTag','PackageVersion','ParentIssueAddedEvent','ParentIssueRemovedEvent','PendingAssigneeSuggestion','PendingCloseSuggestion','PendingFieldSuggestion','PendingLabelSuggestion','PendingTypeSuggestion','PinnedDiscussion','PinnedEnvironment','PinnedEvent','PinnedIssue','PinnedIssueComment','PlanningStatus','PrivateRepositoryForkingDisableAuditEntry','PrivateRepositoryForkingEnableAuditEntry','Project','ProjectCard','ProjectColumn','ProjectV2','ProjectV2Field','ProjectV2Item','ProjectV2ItemFieldDateValue','ProjectV2ItemFieldIterationValue','ProjectV2ItemFieldMultiSelectValue','ProjectV2ItemFieldNumberValue','ProjectV2ItemFieldSingleSelectValue','ProjectV2ItemFieldTextValue','ProjectV2ItemStatusChangedEvent','ProjectV2IterationField','ProjectV2MultiSelectField','ProjectV2SingleSelectField','ProjectV2StatusUpdate','ProjectV2View','ProjectV2Workflow','PublicKey','PullRequest','PullRequestCommit','PullRequestCommitCommentThread','PullRequestReview','PullRequestReviewComment','PullRequestReviewThread','PullRequestStack','PullRequestStackEntry','PullRequestThread','Push','PushAllowance','Query','Reaction','ReadyForReviewEvent','Ref','ReferencedEvent','Release','ReleaseAsset','RemovedFromMergeQueueEvent','RemovedFromProjectEvent','RemovedFromProjectV2Event','RemovedFromStackEvent','RenamedTitleEvent','ReopenedEvent','RepoAccessAuditEntry','RepoAddMemberAuditEntry','RepoAddTopicAuditEntry','RepoArchivedAuditEntry','RepoChangeMergeSettingAuditEntry','RepoConfigDisableAnonymousGitAccessAuditEntry','RepoConfigDisableCollaboratorsOnlyAuditEntry','RepoConfigDisableContributorsOnlyAuditEntry','RepoConfigDisableSockpuppetDisallowedAuditEntry','RepoConfigEnableAnonymousGitAccessAuditEntry','RepoConfigEnableCollaboratorsOnlyAuditEntry','RepoConfigEnableContributorsOnlyAuditEntry','RepoConfigEnableSockpuppetDisallowedAuditEntry','RepoConfigLockAnonymousGitAccessAuditEntry','RepoConfigUnlockAnonymousGitAccessAuditEntry','RepoCreateAuditEntry','RepoDestroyAuditEntry','RepoRemoveMemberAuditEntry','RepoRemoveTopicAuditEntry','Repository','RepositoryCustomProperty','RepositoryInvitation','RepositoryMigration','RepositoryRule','RepositoryRuleset','RepositoryRulesetBypassActor','RepositoryTopic','RepositoryVisibilityChangeDisableAuditEntry','RepositoryVisibilityChangeEnableAuditEntry','RepositoryVulnerabilityAlert','ReviewDismissalAllowance','ReviewDismissedEvent','ReviewRequest','ReviewRequestRemovedEvent','ReviewRequestedEvent','SavedReply','SecurityAdvisory','SponsorsActivity','SponsorsListing','SponsorsListingFeaturedItem','SponsorsTier','Sponsorship','SponsorshipNewsletter','Status','StatusCheckRollup','StatusContext','SubIssueAddedEvent','SubIssueRemovedEvent','SubscribedEvent','Tag','Team','TeamAddMemberAuditEntry','TeamAddRepositoryAuditEntry','TeamChangeParentTeamAuditEntry','TeamRemoveMemberAuditEntry','TeamRemoveRepositoryAuditEntry','Topic','TransferredEvent','Tree','UnassignedEvent','UnlabeledEvent','UnlockedEvent','UnmarkedAsDuplicateEvent','UnpinnedEvent','UnsubscribedEvent','User','UserBlockedEvent','UserContentEdit','UserList','UserNamespaceRepository','UserStatus','VerifiableDomain','Workflow','WorkflowRun','WorkflowRunFile']
+    const Node_possibleTypes: string[] = ['AddedToMergeQueueEvent','AddedToProjectEvent','AddedToProjectV2Event','AddedToStackEvent','App','ArchivedEvent','AssignedEvent','AutoMergeDisabledEvent','AutoMergeEnabledEvent','AutoRebaseEnabledEvent','AutoSquashEnabledEvent','AutomaticBaseChangeFailedEvent','AutomaticBaseChangeSucceededEvent','BaseRefChangedEvent','BaseRefDeletedEvent','BaseRefForcePushedEvent','Blob','BlockedByAddedEvent','BlockedByRemovedEvent','BlockingAddedEvent','BlockingRemovedEvent','Bot','BranchProtectionRule','BypassForcePushAllowance','BypassPullRequestAllowance','CWE','CheckRun','CheckSuite','ClosedEvent','CodeOfConduct','CommentDeletedEvent','Commit','CommitComment','CommitCommentThread','Comparison','ConnectedEvent','ConvertToDraftEvent','ConvertedFromDraftEvent','ConvertedNoteToIssueEvent','ConvertedToDiscussionEvent','CrossReferencedEvent','DemilestonedEvent','DependencyGraphManifest','DeployKey','DeployedEvent','Deployment','DeploymentEnvironmentChangedEvent','DeploymentReview','DeploymentStatus','DisconnectedEvent','Discussion','DiscussionCategory','DiscussionComment','DiscussionPoll','DiscussionPollOption','DraftIssue','Enterprise','EnterpriseAdministratorInvitation','EnterpriseIdentityProvider','EnterpriseMemberInvitation','EnterpriseRepositoryInfo','EnterpriseServerInstallation','EnterpriseServerUserAccount','EnterpriseServerUserAccountEmail','EnterpriseServerUserAccountsUpload','EnterpriseTeam','EnterpriseUserAccount','Environment','ExternalIdentity','Gist','GistComment','HeadRefDeletedEvent','HeadRefForcePushedEvent','HeadRefRestoredEvent','IpAllowListEntry','Issue','IssueComment','IssueCommentPinnedEvent','IssueCommentUnpinnedEvent','IssueFieldAddedEvent','IssueFieldChangedEvent','IssueFieldDate','IssueFieldDateValue','IssueFieldMultiSelect','IssueFieldMultiSelectValue','IssueFieldNumber','IssueFieldNumberValue','IssueFieldRemovedEvent','IssueFieldSingleSelect','IssueFieldSingleSelectOption','IssueFieldSingleSelectValue','IssueFieldText','IssueFieldTextValue','IssueType','IssueTypeAddedEvent','IssueTypeChangedEvent','IssueTypeRemovedEvent','Label','LabeledEvent','Language','License','LinkedBranch','LockedEvent','Mannequin','MarkedAsDuplicateEvent','MarketplaceCategory','MarketplaceListing','MemberFeatureRequestNotification','MembersCanDeleteReposClearAuditEntry','MembersCanDeleteReposDisableAuditEntry','MembersCanDeleteReposEnableAuditEntry','MentionedEvent','MergeQueue','MergeQueueEntry','MergedEvent','MigrationSource','Milestone','MilestonedEvent','MovedColumnsInProjectEvent','OIDCProvider','OauthApplicationCreateAuditEntry','OrgAddBillingManagerAuditEntry','OrgAddMemberAuditEntry','OrgBlockUserAuditEntry','OrgConfigDisableCollaboratorsOnlyAuditEntry','OrgConfigEnableCollaboratorsOnlyAuditEntry','OrgCreateAuditEntry','OrgDisableOauthAppRestrictionsAuditEntry','OrgDisableSamlAuditEntry','OrgDisableTwoFactorRequirementAuditEntry','OrgEnableOauthAppRestrictionsAuditEntry','OrgEnableSamlAuditEntry','OrgEnableTwoFactorRequirementAuditEntry','OrgInviteMemberAuditEntry','OrgInviteToBusinessAuditEntry','OrgOauthAppAccessApprovedAuditEntry','OrgOauthAppAccessBlockedAuditEntry','OrgOauthAppAccessDeniedAuditEntry','OrgOauthAppAccessRequestedAuditEntry','OrgOauthAppAccessUnblockedAuditEntry','OrgRemoveBillingManagerAuditEntry','OrgRemoveMemberAuditEntry','OrgRemoveOutsideCollaboratorAuditEntry','OrgRestoreMemberAuditEntry','OrgUnblockUserAuditEntry','OrgUpdateDefaultRepositoryPermissionAuditEntry','OrgUpdateMemberAuditEntry','OrgUpdateMemberRepositoryCreationPermissionAuditEntry','OrgUpdateMemberRepositoryInvitationPermissionAuditEntry','Organization','OrganizationIdentityProvider','OrganizationInvitation','OrganizationMigration','Package','PackageFile','PackageTag','PackageVersion','ParentIssueAddedEvent','ParentIssueRemovedEvent','PendingAssigneeSuggestion','PendingCloseSuggestion','PendingFieldSuggestion','PendingLabelSuggestion','PendingTypeSuggestion','PinnedDiscussion','PinnedEnvironment','PinnedEvent','PinnedIssue','PinnedIssueComment','PlanningStatus','PrivateRepositoryForkingDisableAuditEntry','PrivateRepositoryForkingEnableAuditEntry','Project','ProjectCard','ProjectColumn','ProjectV2','ProjectV2Field','ProjectV2Item','ProjectV2ItemFieldDateValue','ProjectV2ItemFieldIterationValue','ProjectV2ItemFieldMultiSelectValue','ProjectV2ItemFieldNumberValue','ProjectV2ItemFieldSingleSelectValue','ProjectV2ItemFieldTextValue','ProjectV2ItemStatusChangedEvent','ProjectV2IterationField','ProjectV2MultiSelectField','ProjectV2SingleSelectField','ProjectV2StatusUpdate','ProjectV2View','ProjectV2Workflow','PublicKey','PullRequest','PullRequestCommit','PullRequestCommitCommentThread','PullRequestReview','PullRequestReviewComment','PullRequestReviewThread','PullRequestStack','PullRequestStackEntry','PullRequestThread','Push','PushAllowance','Query','Reaction','ReadyForReviewEvent','Ref','ReferencedEvent','Release','ReleaseAsset','RemovedFromMergeQueueEvent','RemovedFromProjectEvent','RemovedFromProjectV2Event','RemovedFromStackEvent','RenamedTitleEvent','ReopenedEvent','RepoAccessAuditEntry','RepoAddMemberAuditEntry','RepoAddTopicAuditEntry','RepoArchivedAuditEntry','RepoChangeMergeSettingAuditEntry','RepoConfigDisableAnonymousGitAccessAuditEntry','RepoConfigDisableCollaboratorsOnlyAuditEntry','RepoConfigDisableContributorsOnlyAuditEntry','RepoConfigDisableSockpuppetDisallowedAuditEntry','RepoConfigEnableAnonymousGitAccessAuditEntry','RepoConfigEnableCollaboratorsOnlyAuditEntry','RepoConfigEnableContributorsOnlyAuditEntry','RepoConfigEnableSockpuppetDisallowedAuditEntry','RepoConfigLockAnonymousGitAccessAuditEntry','RepoConfigUnlockAnonymousGitAccessAuditEntry','RepoCreateAuditEntry','RepoDestroyAuditEntry','RepoRemoveMemberAuditEntry','RepoRemoveTopicAuditEntry','Repository','RepositoryCustomProperty','RepositoryInvitation','RepositoryMigration','RepositoryRule','RepositoryRuleset','RepositoryRulesetBypassActor','RepositoryTopic','RepositoryVisibilityChangeDisableAuditEntry','RepositoryVisibilityChangeEnableAuditEntry','RepositoryVulnerabilityAlert','ReviewDismissalAllowance','ReviewDismissedEvent','ReviewRequest','ReviewRequestRemovedEvent','ReviewRequestedEvent','SavedReply','SecurityAdvisory','SponsorsActivity','SponsorsListing','SponsorsListingFeaturedItem','SponsorsTier','Sponsorship','SponsorshipNewsletter','Status','StatusCheckRollup','StatusContext','SubIssueAddedEvent','SubIssueRemovedEvent','SubscribedEvent','Tag','Team','TeamAddMemberAuditEntry','TeamAddRepositoryAuditEntry','TeamChangeParentTeamAuditEntry','TeamRemoveMemberAuditEntry','TeamRemoveRepositoryAuditEntry','Topic','TransferredEvent','Tree','UnarchivedEvent','UnassignedEvent','UnlabeledEvent','UnlockedEvent','UnmarkedAsDuplicateEvent','UnpinnedEvent','UnsubscribedEvent','User','UserBlockedEvent','UserContentEdit','UserList','UserNamespaceRepository','UserStatus','VerifiableDomain','Workflow','WorkflowRun','WorkflowRunFile']
     export const isNode = (obj?: { __typename?: any } | null): obj is Node => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isNode"')
       return Node_possibleTypes.includes(obj.__typename)
@@ -68881,7 +68991,7 @@ export interface _EntityGenqlSelection{
     
 
 
-    const PullRequestTimelineItems_possibleTypes: string[] = ['AddedToMergeQueueEvent','AddedToProjectEvent','AddedToProjectV2Event','AddedToStackEvent','AssignedEvent','AutoMergeDisabledEvent','AutoMergeEnabledEvent','AutoRebaseEnabledEvent','AutoSquashEnabledEvent','AutomaticBaseChangeFailedEvent','AutomaticBaseChangeSucceededEvent','BaseRefChangedEvent','BaseRefDeletedEvent','BaseRefForcePushedEvent','BlockedByAddedEvent','BlockedByRemovedEvent','BlockingAddedEvent','BlockingRemovedEvent','ClosedEvent','CommentDeletedEvent','ConnectedEvent','ConvertToDraftEvent','ConvertedFromDraftEvent','ConvertedNoteToIssueEvent','ConvertedToDiscussionEvent','CrossReferencedEvent','DemilestonedEvent','DeployedEvent','DeploymentEnvironmentChangedEvent','DisconnectedEvent','HeadRefDeletedEvent','HeadRefForcePushedEvent','HeadRefRestoredEvent','IssueComment','IssueCommentPinnedEvent','IssueCommentUnpinnedEvent','IssueFieldAddedEvent','IssueFieldChangedEvent','IssueFieldRemovedEvent','IssueTypeAddedEvent','IssueTypeChangedEvent','IssueTypeRemovedEvent','LabeledEvent','LockedEvent','MarkedAsDuplicateEvent','MentionedEvent','MergedEvent','MilestonedEvent','MovedColumnsInProjectEvent','ParentIssueAddedEvent','ParentIssueRemovedEvent','PinnedEvent','ProjectV2ItemStatusChangedEvent','PullRequestCommit','PullRequestCommitCommentThread','PullRequestReview','PullRequestReviewThread','PullRequestRevisionMarker','ReadyForReviewEvent','ReferencedEvent','RemovedFromMergeQueueEvent','RemovedFromProjectEvent','RemovedFromProjectV2Event','RemovedFromStackEvent','RenamedTitleEvent','ReopenedEvent','ReviewDismissedEvent','ReviewRequestRemovedEvent','ReviewRequestedEvent','SubIssueAddedEvent','SubIssueRemovedEvent','SubscribedEvent','TransferredEvent','UnassignedEvent','UnlabeledEvent','UnlockedEvent','UnmarkedAsDuplicateEvent','UnpinnedEvent','UnsubscribedEvent','UserBlockedEvent']
+    const PullRequestTimelineItems_possibleTypes: string[] = ['AddedToMergeQueueEvent','AddedToProjectEvent','AddedToProjectV2Event','AddedToStackEvent','ArchivedEvent','AssignedEvent','AutoMergeDisabledEvent','AutoMergeEnabledEvent','AutoRebaseEnabledEvent','AutoSquashEnabledEvent','AutomaticBaseChangeFailedEvent','AutomaticBaseChangeSucceededEvent','BaseRefChangedEvent','BaseRefDeletedEvent','BaseRefForcePushedEvent','BlockedByAddedEvent','BlockedByRemovedEvent','BlockingAddedEvent','BlockingRemovedEvent','ClosedEvent','CommentDeletedEvent','ConnectedEvent','ConvertToDraftEvent','ConvertedFromDraftEvent','ConvertedNoteToIssueEvent','ConvertedToDiscussionEvent','CrossReferencedEvent','DemilestonedEvent','DeployedEvent','DeploymentEnvironmentChangedEvent','DisconnectedEvent','HeadRefDeletedEvent','HeadRefForcePushedEvent','HeadRefRestoredEvent','IssueComment','IssueCommentPinnedEvent','IssueCommentUnpinnedEvent','IssueFieldAddedEvent','IssueFieldChangedEvent','IssueFieldRemovedEvent','IssueTypeAddedEvent','IssueTypeChangedEvent','IssueTypeRemovedEvent','LabeledEvent','LockedEvent','MarkedAsDuplicateEvent','MentionedEvent','MergedEvent','MilestonedEvent','MovedColumnsInProjectEvent','ParentIssueAddedEvent','ParentIssueRemovedEvent','PinnedEvent','ProjectV2ItemStatusChangedEvent','PullRequestCommit','PullRequestCommitCommentThread','PullRequestReview','PullRequestReviewThread','PullRequestRevisionMarker','ReadyForReviewEvent','ReferencedEvent','RemovedFromMergeQueueEvent','RemovedFromProjectEvent','RemovedFromProjectV2Event','RemovedFromStackEvent','RenamedTitleEvent','ReopenedEvent','ReviewDismissedEvent','ReviewRequestRemovedEvent','ReviewRequestedEvent','SubIssueAddedEvent','SubIssueRemovedEvent','SubscribedEvent','TransferredEvent','UnarchivedEvent','UnassignedEvent','UnlabeledEvent','UnlockedEvent','UnmarkedAsDuplicateEvent','UnpinnedEvent','UnsubscribedEvent','UserBlockedEvent']
     export const isPullRequestTimelineItems = (obj?: { __typename?: any } | null): obj is PullRequestTimelineItems => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isPullRequestTimelineItems"')
       return PullRequestTimelineItems_possibleTypes.includes(obj.__typename)
@@ -71137,6 +71247,14 @@ export interface _EntityGenqlSelection{
     
 
 
+    const UnarchivedEvent_possibleTypes: string[] = ['UnarchivedEvent']
+    export const isUnarchivedEvent = (obj?: { __typename?: any } | null): obj is UnarchivedEvent => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isUnarchivedEvent"')
+      return UnarchivedEvent_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
     const UnassignedEvent_possibleTypes: string[] = ['UnassignedEvent']
     export const isUnassignedEvent = (obj?: { __typename?: any } | null): obj is UnassignedEvent => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isUnassignedEvent"')
@@ -72193,7 +72311,7 @@ export interface _EntityGenqlSelection{
     
 
 
-    const _Entity_possibleTypes: string[] = ['AddedToMergeQueueEvent','AddedToProjectEvent','AddedToProjectV2Event','AddedToStackEvent','App','AssignedEvent','AutoMergeDisabledEvent','AutoMergeEnabledEvent','AutoRebaseEnabledEvent','AutoSquashEnabledEvent','AutomaticBaseChangeFailedEvent','AutomaticBaseChangeSucceededEvent','BaseRefChangedEvent','BaseRefDeletedEvent','BaseRefForcePushedEvent','Blob','BlockedByAddedEvent','BlockedByRemovedEvent','BlockingAddedEvent','BlockingRemovedEvent','Bot','BranchProtectionRule','BypassForcePushAllowance','BypassPullRequestAllowance','CWE','CheckRun','CheckSuite','ClosedEvent','CodeOfConduct','CommentDeletedEvent','Commit','CommitComment','CommitCommentThread','Comparison','ConnectedEvent','ConvertToDraftEvent','ConvertedFromDraftEvent','ConvertedNoteToIssueEvent','ConvertedToDiscussionEvent','CrossReferencedEvent','DemilestonedEvent','DependencyGraphManifest','DeployKey','DeployedEvent','Deployment','DeploymentEnvironmentChangedEvent','DeploymentReview','DeploymentStatus','DisconnectedEvent','Discussion','DiscussionCategory','DiscussionComment','DiscussionPoll','DiscussionPollOption','DraftIssue','Enterprise','EnterpriseAdministratorInvitation','EnterpriseIdentityProvider','EnterpriseMemberInvitation','EnterpriseRepositoryInfo','EnterpriseServerInstallation','EnterpriseServerUserAccount','EnterpriseServerUserAccountEmail','EnterpriseServerUserAccountsUpload','EnterpriseTeam','EnterpriseUserAccount','Environment','ExternalIdentity','Gist','GistComment','HeadRefDeletedEvent','HeadRefForcePushedEvent','HeadRefRestoredEvent','IpAllowListEntry','Issue','IssueComment','IssueCommentPinnedEvent','IssueCommentUnpinnedEvent','IssueFieldAddedEvent','IssueFieldChangedEvent','IssueFieldDate','IssueFieldDateValue','IssueFieldMultiSelect','IssueFieldMultiSelectValue','IssueFieldNumber','IssueFieldNumberValue','IssueFieldRemovedEvent','IssueFieldSingleSelect','IssueFieldSingleSelectOption','IssueFieldSingleSelectValue','IssueFieldText','IssueFieldTextValue','IssueType','IssueTypeAddedEvent','IssueTypeChangedEvent','IssueTypeRemovedEvent','Label','LabeledEvent','Language','License','LinkedBranch','LockedEvent','Mannequin','MarkedAsDuplicateEvent','MarketplaceCategory','MarketplaceListing','MemberFeatureRequestNotification','MembersCanDeleteReposClearAuditEntry','MembersCanDeleteReposDisableAuditEntry','MembersCanDeleteReposEnableAuditEntry','MentionedEvent','MergeQueue','MergeQueueEntry','MergedEvent','MigrationSource','Milestone','MilestonedEvent','MovedColumnsInProjectEvent','OIDCProvider','OauthApplicationCreateAuditEntry','OrgAddBillingManagerAuditEntry','OrgAddMemberAuditEntry','OrgBlockUserAuditEntry','OrgConfigDisableCollaboratorsOnlyAuditEntry','OrgConfigEnableCollaboratorsOnlyAuditEntry','OrgCreateAuditEntry','OrgDisableOauthAppRestrictionsAuditEntry','OrgDisableSamlAuditEntry','OrgDisableTwoFactorRequirementAuditEntry','OrgEnableOauthAppRestrictionsAuditEntry','OrgEnableSamlAuditEntry','OrgEnableTwoFactorRequirementAuditEntry','OrgInviteMemberAuditEntry','OrgInviteToBusinessAuditEntry','OrgOauthAppAccessApprovedAuditEntry','OrgOauthAppAccessBlockedAuditEntry','OrgOauthAppAccessDeniedAuditEntry','OrgOauthAppAccessRequestedAuditEntry','OrgOauthAppAccessUnblockedAuditEntry','OrgRemoveBillingManagerAuditEntry','OrgRemoveMemberAuditEntry','OrgRemoveOutsideCollaboratorAuditEntry','OrgRestoreMemberAuditEntry','OrgUnblockUserAuditEntry','OrgUpdateDefaultRepositoryPermissionAuditEntry','OrgUpdateMemberAuditEntry','OrgUpdateMemberRepositoryCreationPermissionAuditEntry','OrgUpdateMemberRepositoryInvitationPermissionAuditEntry','Organization','OrganizationIdentityProvider','OrganizationInvitation','Package','PackageFile','PackageTag','PackageVersion','ParentIssueAddedEvent','ParentIssueRemovedEvent','PendingAssigneeSuggestion','PendingCloseSuggestion','PendingFieldSuggestion','PendingLabelSuggestion','PendingTypeSuggestion','PinnedDiscussion','PinnedEnvironment','PinnedEvent','PinnedIssue','PinnedIssueComment','PlanningStatus','PrivateRepositoryForkingDisableAuditEntry','PrivateRepositoryForkingEnableAuditEntry','Project','ProjectCard','ProjectColumn','ProjectV2','ProjectV2Field','ProjectV2Item','ProjectV2ItemFieldDateValue','ProjectV2ItemFieldIterationValue','ProjectV2ItemFieldMultiSelectValue','ProjectV2ItemFieldNumberValue','ProjectV2ItemFieldSingleSelectValue','ProjectV2ItemFieldTextValue','ProjectV2ItemStatusChangedEvent','ProjectV2IterationField','ProjectV2MultiSelectField','ProjectV2SingleSelectField','ProjectV2StatusUpdate','ProjectV2View','ProjectV2Workflow','PublicKey','PullRequest','PullRequestCommit','PullRequestCommitCommentThread','PullRequestReview','PullRequestReviewComment','PullRequestReviewThread','PullRequestStack','PullRequestStackEntry','PullRequestThread','Push','PushAllowance','Query','Reaction','ReadyForReviewEvent','Ref','ReferencedEvent','Release','ReleaseAsset','RemovedFromMergeQueueEvent','RemovedFromProjectEvent','RemovedFromProjectV2Event','RemovedFromStackEvent','RenamedTitleEvent','ReopenedEvent','RepoAccessAuditEntry','RepoAddMemberAuditEntry','RepoAddTopicAuditEntry','RepoArchivedAuditEntry','RepoChangeMergeSettingAuditEntry','RepoConfigDisableAnonymousGitAccessAuditEntry','RepoConfigDisableCollaboratorsOnlyAuditEntry','RepoConfigDisableContributorsOnlyAuditEntry','RepoConfigDisableSockpuppetDisallowedAuditEntry','RepoConfigEnableAnonymousGitAccessAuditEntry','RepoConfigEnableCollaboratorsOnlyAuditEntry','RepoConfigEnableContributorsOnlyAuditEntry','RepoConfigEnableSockpuppetDisallowedAuditEntry','RepoConfigLockAnonymousGitAccessAuditEntry','RepoConfigUnlockAnonymousGitAccessAuditEntry','RepoCreateAuditEntry','RepoDestroyAuditEntry','RepoRemoveMemberAuditEntry','RepoRemoveTopicAuditEntry','Repository','RepositoryCustomProperty','RepositoryInvitation','RepositoryMigration','RepositoryRule','RepositoryRuleset','RepositoryRulesetBypassActor','RepositoryTopic','RepositoryVisibilityChangeDisableAuditEntry','RepositoryVisibilityChangeEnableAuditEntry','RepositoryVulnerabilityAlert','ReviewDismissalAllowance','ReviewDismissedEvent','ReviewRequest','ReviewRequestRemovedEvent','ReviewRequestedEvent','SavedReply','SecurityAdvisory','SponsorsActivity','SponsorsListing','SponsorsListingFeaturedItem','SponsorsTier','Sponsorship','SponsorshipNewsletter','Status','StatusCheckRollup','StatusContext','SubIssueAddedEvent','SubIssueRemovedEvent','SubscribedEvent','Team','TeamAddMemberAuditEntry','TeamAddRepositoryAuditEntry','TeamChangeParentTeamAuditEntry','TeamRemoveMemberAuditEntry','TeamRemoveRepositoryAuditEntry','Topic','TransferredEvent','Tree','UnassignedEvent','UnlabeledEvent','UnlockedEvent','UnmarkedAsDuplicateEvent','UnpinnedEvent','UnsubscribedEvent','User','UserBlockedEvent','UserContentEdit','UserList','UserNamespaceRepository','UserStatus','VerifiableDomain','Workflow','WorkflowRun','WorkflowRunFile']
+    const _Entity_possibleTypes: string[] = ['AddedToMergeQueueEvent','AddedToProjectEvent','AddedToProjectV2Event','AddedToStackEvent','App','ArchivedEvent','AssignedEvent','AutoMergeDisabledEvent','AutoMergeEnabledEvent','AutoRebaseEnabledEvent','AutoSquashEnabledEvent','AutomaticBaseChangeFailedEvent','AutomaticBaseChangeSucceededEvent','BaseRefChangedEvent','BaseRefDeletedEvent','BaseRefForcePushedEvent','Blob','BlockedByAddedEvent','BlockedByRemovedEvent','BlockingAddedEvent','BlockingRemovedEvent','Bot','BranchProtectionRule','BypassForcePushAllowance','BypassPullRequestAllowance','CWE','CheckRun','CheckSuite','ClosedEvent','CodeOfConduct','CommentDeletedEvent','Commit','CommitComment','CommitCommentThread','Comparison','ConnectedEvent','ConvertToDraftEvent','ConvertedFromDraftEvent','ConvertedNoteToIssueEvent','ConvertedToDiscussionEvent','CrossReferencedEvent','DemilestonedEvent','DependencyGraphManifest','DeployKey','DeployedEvent','Deployment','DeploymentEnvironmentChangedEvent','DeploymentReview','DeploymentStatus','DisconnectedEvent','Discussion','DiscussionCategory','DiscussionComment','DiscussionPoll','DiscussionPollOption','DraftIssue','Enterprise','EnterpriseAdministratorInvitation','EnterpriseIdentityProvider','EnterpriseMemberInvitation','EnterpriseRepositoryInfo','EnterpriseServerInstallation','EnterpriseServerUserAccount','EnterpriseServerUserAccountEmail','EnterpriseServerUserAccountsUpload','EnterpriseTeam','EnterpriseUserAccount','Environment','ExternalIdentity','Gist','GistComment','HeadRefDeletedEvent','HeadRefForcePushedEvent','HeadRefRestoredEvent','IpAllowListEntry','Issue','IssueComment','IssueCommentPinnedEvent','IssueCommentUnpinnedEvent','IssueFieldAddedEvent','IssueFieldChangedEvent','IssueFieldDate','IssueFieldDateValue','IssueFieldMultiSelect','IssueFieldMultiSelectValue','IssueFieldNumber','IssueFieldNumberValue','IssueFieldRemovedEvent','IssueFieldSingleSelect','IssueFieldSingleSelectOption','IssueFieldSingleSelectValue','IssueFieldText','IssueFieldTextValue','IssueType','IssueTypeAddedEvent','IssueTypeChangedEvent','IssueTypeRemovedEvent','Label','LabeledEvent','Language','License','LinkedBranch','LockedEvent','Mannequin','MarkedAsDuplicateEvent','MarketplaceCategory','MarketplaceListing','MemberFeatureRequestNotification','MembersCanDeleteReposClearAuditEntry','MembersCanDeleteReposDisableAuditEntry','MembersCanDeleteReposEnableAuditEntry','MentionedEvent','MergeQueue','MergeQueueEntry','MergedEvent','MigrationSource','Milestone','MilestonedEvent','MovedColumnsInProjectEvent','OIDCProvider','OauthApplicationCreateAuditEntry','OrgAddBillingManagerAuditEntry','OrgAddMemberAuditEntry','OrgBlockUserAuditEntry','OrgConfigDisableCollaboratorsOnlyAuditEntry','OrgConfigEnableCollaboratorsOnlyAuditEntry','OrgCreateAuditEntry','OrgDisableOauthAppRestrictionsAuditEntry','OrgDisableSamlAuditEntry','OrgDisableTwoFactorRequirementAuditEntry','OrgEnableOauthAppRestrictionsAuditEntry','OrgEnableSamlAuditEntry','OrgEnableTwoFactorRequirementAuditEntry','OrgInviteMemberAuditEntry','OrgInviteToBusinessAuditEntry','OrgOauthAppAccessApprovedAuditEntry','OrgOauthAppAccessBlockedAuditEntry','OrgOauthAppAccessDeniedAuditEntry','OrgOauthAppAccessRequestedAuditEntry','OrgOauthAppAccessUnblockedAuditEntry','OrgRemoveBillingManagerAuditEntry','OrgRemoveMemberAuditEntry','OrgRemoveOutsideCollaboratorAuditEntry','OrgRestoreMemberAuditEntry','OrgUnblockUserAuditEntry','OrgUpdateDefaultRepositoryPermissionAuditEntry','OrgUpdateMemberAuditEntry','OrgUpdateMemberRepositoryCreationPermissionAuditEntry','OrgUpdateMemberRepositoryInvitationPermissionAuditEntry','Organization','OrganizationIdentityProvider','OrganizationInvitation','Package','PackageFile','PackageTag','PackageVersion','ParentIssueAddedEvent','ParentIssueRemovedEvent','PendingAssigneeSuggestion','PendingCloseSuggestion','PendingFieldSuggestion','PendingLabelSuggestion','PendingTypeSuggestion','PinnedDiscussion','PinnedEnvironment','PinnedEvent','PinnedIssue','PinnedIssueComment','PlanningStatus','PrivateRepositoryForkingDisableAuditEntry','PrivateRepositoryForkingEnableAuditEntry','Project','ProjectCard','ProjectColumn','ProjectV2','ProjectV2Field','ProjectV2Item','ProjectV2ItemFieldDateValue','ProjectV2ItemFieldIterationValue','ProjectV2ItemFieldMultiSelectValue','ProjectV2ItemFieldNumberValue','ProjectV2ItemFieldSingleSelectValue','ProjectV2ItemFieldTextValue','ProjectV2ItemStatusChangedEvent','ProjectV2IterationField','ProjectV2MultiSelectField','ProjectV2SingleSelectField','ProjectV2StatusUpdate','ProjectV2View','ProjectV2Workflow','PublicKey','PullRequest','PullRequestCommit','PullRequestCommitCommentThread','PullRequestReview','PullRequestReviewComment','PullRequestReviewThread','PullRequestStack','PullRequestStackEntry','PullRequestThread','Push','PushAllowance','Query','Reaction','ReadyForReviewEvent','Ref','ReferencedEvent','Release','ReleaseAsset','RemovedFromMergeQueueEvent','RemovedFromProjectEvent','RemovedFromProjectV2Event','RemovedFromStackEvent','RenamedTitleEvent','ReopenedEvent','RepoAccessAuditEntry','RepoAddMemberAuditEntry','RepoAddTopicAuditEntry','RepoArchivedAuditEntry','RepoChangeMergeSettingAuditEntry','RepoConfigDisableAnonymousGitAccessAuditEntry','RepoConfigDisableCollaboratorsOnlyAuditEntry','RepoConfigDisableContributorsOnlyAuditEntry','RepoConfigDisableSockpuppetDisallowedAuditEntry','RepoConfigEnableAnonymousGitAccessAuditEntry','RepoConfigEnableCollaboratorsOnlyAuditEntry','RepoConfigEnableContributorsOnlyAuditEntry','RepoConfigEnableSockpuppetDisallowedAuditEntry','RepoConfigLockAnonymousGitAccessAuditEntry','RepoConfigUnlockAnonymousGitAccessAuditEntry','RepoCreateAuditEntry','RepoDestroyAuditEntry','RepoRemoveMemberAuditEntry','RepoRemoveTopicAuditEntry','Repository','RepositoryCustomProperty','RepositoryInvitation','RepositoryMigration','RepositoryRule','RepositoryRuleset','RepositoryRulesetBypassActor','RepositoryTopic','RepositoryVisibilityChangeDisableAuditEntry','RepositoryVisibilityChangeEnableAuditEntry','RepositoryVulnerabilityAlert','ReviewDismissalAllowance','ReviewDismissedEvent','ReviewRequest','ReviewRequestRemovedEvent','ReviewRequestedEvent','SavedReply','SecurityAdvisory','SponsorsActivity','SponsorsListing','SponsorsListingFeaturedItem','SponsorsTier','Sponsorship','SponsorshipNewsletter','Status','StatusCheckRollup','StatusContext','SubIssueAddedEvent','SubIssueRemovedEvent','SubscribedEvent','Team','TeamAddMemberAuditEntry','TeamAddRepositoryAuditEntry','TeamChangeParentTeamAuditEntry','TeamRemoveMemberAuditEntry','TeamRemoveRepositoryAuditEntry','Topic','TransferredEvent','Tree','UnarchivedEvent','UnassignedEvent','UnlabeledEvent','UnlockedEvent','UnmarkedAsDuplicateEvent','UnpinnedEvent','UnsubscribedEvent','User','UserBlockedEvent','UserContentEdit','UserList','UserNamespaceRepository','UserStatus','VerifiableDomain','Workflow','WorkflowRun','WorkflowRunFile']
     export const is_Entity = (obj?: { __typename?: any } | null): obj is _Entity => {
       if (!obj?.__typename) throw new Error('__typename is missing in "is_Entity"')
       return _Entity_possibleTypes.includes(obj.__typename)
@@ -72316,14 +72434,14 @@ export const enumCopilotCodeReviewEffort = {
    LITE: 'LITE' as const,
    BALANCED: 'BALANCED' as const,
    MAX: 'MAX' as const,
-   DYNAMIC: 'DYNAMIC' as const
+   ADAPTIVE: 'ADAPTIVE' as const
 }
 
 export const enumCopilotCodeReviewEffortLevel = {
    LITE: 'LITE' as const,
    BALANCED: 'BALANCED' as const,
    MAX: 'MAX' as const,
-   DYNAMIC: 'DYNAMIC' as const
+   ADAPTIVE: 'ADAPTIVE' as const
 }
 
 export const enumCopilotCodeReviewRequestReason = {
@@ -72345,6 +72463,12 @@ export const enumCopilotCodeReviewRunnerType = {
    LABELED: 'LABELED' as const
 }
 
+export const enumCopilotCodeReviewSeverity = {
+   LOW: 'LOW' as const,
+   MEDIUM: 'MEDIUM' as const,
+   HIGH: 'HIGH' as const
+}
+
 export const enumCopilotCodeReviewSeverityFilter = {
    NO_FILTER: 'NO_FILTER' as const,
    LOW: 'LOW' as const,
@@ -72352,9 +72476,17 @@ export const enumCopilotCodeReviewSeverityFilter = {
 }
 
 export const enumCopilotCodeReviewSourceKind = {
+   CUSTOM_AGENT: 'CUSTOM_AGENT' as const,
    CUSTOM_INSTRUCTIONS: 'CUSTOM_INSTRUCTIONS' as const,
    MCP: 'MCP' as const,
    SKILL: 'SKILL' as const
+}
+
+export const enumCopilotCodeReviewSourceScope = {
+   ENTERPRISE: 'ENTERPRISE' as const,
+   ORGANIZATION: 'ORGANIZATION' as const,
+   PLUGIN: 'PLUGIN' as const,
+   REPOSITORY: 'REPOSITORY' as const
 }
 
 export const enumCustomPropertyValueType = {
@@ -73083,7 +73215,7 @@ export const enumOrganizationCopilotCodeReviewEffortSetting = {
    LITE: 'LITE' as const,
    BALANCED: 'BALANCED' as const,
    MAX: 'MAX' as const,
-   DYNAMIC: 'DYNAMIC' as const
+   ADAPTIVE: 'ADAPTIVE' as const
 }
 
 export const enumOrganizationCopilotCodeReviewPolicyConflict = {
@@ -73645,7 +73777,7 @@ export const enumRepositoryCopilotCodeReviewEffortSetting = {
    LITE: 'LITE' as const,
    BALANCED: 'BALANCED' as const,
    MAX: 'MAX' as const,
-   DYNAMIC: 'DYNAMIC' as const
+   ADAPTIVE: 'ADAPTIVE' as const
 }
 
 export const enumRepositoryCustomPropertyValuesEditableBy = {
@@ -73759,7 +73891,8 @@ export const enumRepositoryRuleType = {
    MAX_FILE_PATH_LENGTH: 'MAX_FILE_PATH_LENGTH' as const,
    FILE_EXTENSION_RESTRICTION: 'FILE_EXTENSION_RESTRICTION' as const,
    MAX_FILE_SIZE: 'MAX_FILE_SIZE' as const,
-   SECRET_SCANNING: 'SECRET_SCANNING' as const
+   SECRET_SCANNING: 'SECRET_SCANNING' as const,
+   UNKNOWN: 'UNKNOWN' as const
 }
 
 export const enumRepositoryRulesetBypassActorBypassMode = {
