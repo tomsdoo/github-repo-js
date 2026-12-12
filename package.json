@@ -40,12 +40,12 @@
     "@tsconfig/node24": "24.0.6",
     "@types/node": "26.6.11",
     "dotenv": "18.0.10",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "tsc-alias": "1.9.12",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.9",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "undici": "8.14.0",
+    "undici": "8.14.1",
     "vitest": "5.1.2"
   },
   "overrides": {
