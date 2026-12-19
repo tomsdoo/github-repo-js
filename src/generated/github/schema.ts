@@ -1697,7 +1697,7 @@ export interface ClosedEvent {
 export type Closer = (Commit | ProjectV2 | PullRequest) & { __isUnion?: true }
 
 
-/** Enforce minimum line coverage thresholds on pull requests. This rule evaluates uploaded coverage data but does not wait for coverage uploads. To ensure coverage is evaluated before merging, make each status check associated with a coverage upload a required status check. */
+/** Block pull request merges when line coverage is below a minimum or drops more than an allowed amount compared to the default branch. This rule doesn't wait for coverage uploads: if no coverage data exists for the latest commit, the merge isn't blocked. To make sure coverage is evaluated, make the status checks that upload coverage required. Changes must be merged through a pull request. */
 export interface CodeCoverageParameters {
     /** The maximum percentage points that line coverage may drop relative to the default branch. Pull requests that reduce line coverage by more than this amount will be blocked. */
     maxCoverageDrop: (Scalars['Float'] | null)
@@ -1725,15 +1725,15 @@ export interface CodeOfConduct {
 }
 
 
-/** Choose which severity levels of code quality results should block pull request merges. When configured, a code quality analysis must be done on the pull request before the changes can be merged. */
+/** Choose which severity levels of code quality findings block pull request merges. When Code Quality is enabled, merges wait for analysis to finish, and findings at or above the selected severity must be fixed or dismissed. If Code Quality isn't enabled on the repository, this rule has no effect. */
 export interface CodeQualityParameters {
-    /** The lowest severity level at which code quality reviews need to be resolved before commits can be merged. */
+    /** The lowest severity of code quality findings that must be fixed or dismissed before merging. "All" also includes findings without a severity. */
     severity: CodeQualitySeverity
     __typename: 'CodeQualityParameters'
 }
 
 
-/** The lowest severity level at which code quality reviews need to be resolved before commits can be merged. */
+/** The lowest severity of code quality findings that must be fixed or dismissed before merging. "All" also includes findings without a severity. */
 export type CodeQualitySeverity = 'ERRORS' | 'WARNINGS' | 'NOTES' | 'ALL'
 
 
@@ -6374,7 +6374,7 @@ export interface Issue {
     state: IssueState
     /** Identifies the reason for the issue state. */
     stateReason: (IssueStateReason | null)
-    /** The status of this issue, or null when it has none or issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The status of this issue, or null when it has none. Issue statuses are in public preview and subject to change. */
     status: (PlanningStatus | null)
     /** A list of sub-issues associated with the Issue. */
     subIssues: IssueConnection
@@ -6421,7 +6421,7 @@ export interface Issue {
     viewerCanSetFields: (Scalars['Boolean'] | null)
     /** Indicates if the viewer can edit the milestone of the issue. */
     viewerCanSetMilestone: Scalars['Boolean']
-    /** Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change. */
     viewerCanSetStatus: Scalars['Boolean']
     /** Check if the viewer is able to change their subscription status for the repository. */
     viewerCanSubscribe: Scalars['Boolean']
@@ -9049,10 +9049,20 @@ export interface Mutation {
     setEnterpriseIdentityProvider: (SetEnterpriseIdentityProviderPayload | null)
     /** Sets the value of an IssueFieldValue. */
     setIssueFieldValue: (SetIssueFieldValuePayload | null)
-    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in public preview and subject to change. */
     setIssueStatus: (SetIssueStatusPayload | null)
     /** Set an organization level interaction limit for an organization's public repositories. */
     setOrganizationInteractionLimit: (SetOrganizationInteractionLimitPayload | null)
+    /**
+     * Sets the planning status of a pull request. For example, selecting a status in a closed
+     * category closes an open pull request without merging it, while selecting a status in an
+     * open category reopens a closed, unmerged pull request. These transitions require the
+     * corresponding native permissions and must satisfy native pull request checks. Merged pull
+     * requests accept only Done. Planning status changes do not change draft or ready-for-review
+     * state. Planning statuses are in public preview and subject to change.
+     * 
+     */
+    setPullRequestStatus: (SetPullRequestStatusPayload | null)
     /** Set repository custom property values for a repository. */
     setRepositoryCustomPropertyValues: (SetRepositoryCustomPropertyValuesPayload | null)
     /** Sets an interaction limit setting for a repository. */
@@ -12491,7 +12501,7 @@ export interface Organization {
     pinnedItems: PinnableItemConnection
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining: Scalars['Int']
-    /** The planning statuses issues in the organization's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The planning statuses issues in the organization's repositories can be in. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. */
     planningStatuses: (PlanningStatusConnection | null)
     /**
      * @deprecated Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.
@@ -13581,9 +13591,9 @@ export interface PinnedIssueEdge {
 export type PinnedIssueFieldOrderField = 'POSITION'
 
 
-/** A planning status an issue can be in. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+/** A planning status an issue or pull request can be in. */
 export interface PlanningStatus {
-    /** The category of the planning status, which decides whether the issue is open or closed. */
+    /** The category of the planning status, which decides whether the issue or pull request is open or closed. */
     category: PlanningStatusCategory
     /** The Node ID of the PlanningStatus object */
     id: Scalars['ID']
@@ -13593,15 +13603,15 @@ export interface PlanningStatus {
 }
 
 
-/** The category of a planning status, which decides whether the issue is open or closed. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+/** The category of a planning status, which decides whether the issue or pull request is open or closed. */
 export interface PlanningStatusCategory {
     /** A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added. */
     key: Scalars['String']
     /** The display name of the category. */
     name: Scalars['String']
-    /** The state an issue in this category has. */
+    /** The state an issue or pull request in this category has. */
     state: IssueState
-    /** The reason a closed issue in this category was closed, or null when the category is open. */
+    /** The reason an issue or pull request in this category was closed, or null when the category is open. */
     stateReason: (IssueStateReason | null)
     __typename: 'PlanningStatusCategory'
 }
@@ -15465,6 +15475,8 @@ export interface PullRequest {
     participants: UserConnection
     /** The permalink to the pull request. */
     permalink: Scalars['URI']
+    /** The assigned planning status of this pull request, or null when it has none. Planning statuses are in public preview and subject to change. */
+    planningStatus: (PlanningStatus | null)
     /** The commit that GitHub automatically generated to test if this pull request could be merged. This field will not return a value if the pull request is merged, or if the test merge commit is still being generated. See the `mergeable` field for more details on the mergeability of the pull request. */
     potentialMergeCommit: (Commit | null)
     /**
@@ -15555,6 +15567,8 @@ export interface PullRequest {
     viewerCanReact: Scalars['Boolean']
     /** Indicates if the object can be reopened by the viewer. */
     viewerCanReopen: Scalars['Boolean']
+    /** Whether the viewer can set this pull request's planning status. */
+    viewerCanSetPlanningStatus: Scalars['Boolean']
     /** Check if the viewer is able to change their subscription status for the repository. */
     viewerCanSubscribe: Scalars['Boolean']
     /** Check if the current viewer can update this object. */
@@ -19450,7 +19464,7 @@ export interface Repository {
     pinnedIssues: (PinnedIssueConnection | null)
     /** Returns information about the availability of certain features and limits based on the repository's billing plan. */
     planFeatures: RepositoryPlanFeatures
-    /** The planning statuses issues in this repository can be in, or null when issue statuses aren't available for this repository or viewer. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The planning statuses issues in this repository can be in. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. */
     planningStatuses: (PlanningStatusConnection | null)
     /** The primary language of the repository's code. */
     primaryLanguage: (Language | null)
@@ -21273,6 +21287,16 @@ export interface SetOrganizationInteractionLimitPayload {
     /** The organization that the interaction limit was set for. */
     organization: (Organization | null)
     __typename: 'SetOrganizationInteractionLimitPayload'
+}
+
+
+/** Autogenerated return type of SetPullRequestStatus. */
+export interface SetPullRequestStatusPayload {
+    /** A unique identifier for the client performing the mutation. */
+    clientMutationId: (Scalars['String'] | null)
+    /** The updated pull request. */
+    pullRequest: (PullRequest | null)
+    __typename: 'SetPullRequestStatusPayload'
 }
 
 
@@ -24482,7 +24506,7 @@ export interface User {
     pinnedItems: PinnableItemConnection
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining: Scalars['Int']
-    /** The planning statuses issues in the user's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The planning statuses issues in the user's repositories can be in. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. */
     planningStatuses: (PlanningStatusConnection | null)
     /**
      * @deprecated Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.
@@ -28074,7 +28098,7 @@ export interface CloserGenqlSelection{
 }
 
 
-/** Enforce minimum line coverage thresholds on pull requests. This rule evaluates uploaded coverage data but does not wait for coverage uploads. To ensure coverage is evaluated before merging, make each status check associated with a coverage upload a required status check. */
+/** Block pull request merges when line coverage is below a minimum or drops more than an allowed amount compared to the default branch. This rule doesn't wait for coverage uploads: if no coverage data exists for the latest commit, the merge isn't blocked. To make sure coverage is evaluated, make the status checks that upload coverage required. Changes must be merged through a pull request. */
 export interface CodeCoverageParametersGenqlSelection{
     /** The maximum percentage points that line coverage may drop relative to the default branch. Pull requests that reduce line coverage by more than this amount will be blocked. */
     maxCoverageDrop?: boolean | number
@@ -28085,7 +28109,7 @@ export interface CodeCoverageParametersGenqlSelection{
 }
 
 
-/** Enforce minimum line coverage thresholds on pull requests. This rule evaluates uploaded coverage data but does not wait for coverage uploads. To ensure coverage is evaluated before merging, make each status check associated with a coverage upload a required status check. */
+/** Block pull request merges when line coverage is below a minimum or drops more than an allowed amount compared to the default branch. This rule doesn't wait for coverage uploads: if no coverage data exists for the latest commit, the merge isn't blocked. To make sure coverage is evaluated, make the status checks that upload coverage required. Changes must be merged through a pull request. */
 export interface CodeCoverageParametersInput {
 /** The maximum percentage points that line coverage may drop relative to the default branch. Pull requests that reduce line coverage by more than this amount will be blocked. */
 maxCoverageDrop?: (Scalars['Float'] | null),
@@ -28112,18 +28136,18 @@ export interface CodeOfConductGenqlSelection{
 }
 
 
-/** Choose which severity levels of code quality results should block pull request merges. When configured, a code quality analysis must be done on the pull request before the changes can be merged. */
+/** Choose which severity levels of code quality findings block pull request merges. When Code Quality is enabled, merges wait for analysis to finish, and findings at or above the selected severity must be fixed or dismissed. If Code Quality isn't enabled on the repository, this rule has no effect. */
 export interface CodeQualityParametersGenqlSelection{
-    /** The lowest severity level at which code quality reviews need to be resolved before commits can be merged. */
+    /** The lowest severity of code quality findings that must be fixed or dismissed before merging. "All" also includes findings without a severity. */
     severity?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
 
 
-/** Choose which severity levels of code quality results should block pull request merges. When configured, a code quality analysis must be done on the pull request before the changes can be merged. */
+/** Choose which severity levels of code quality findings block pull request merges. When Code Quality is enabled, merges wait for analysis to finish, and findings at or above the selected severity must be fixed or dismissed. If Code Quality isn't enabled on the repository, this rule has no effect. */
 export interface CodeQualityParametersInput {
-/** The lowest severity level at which code quality reviews need to be resolved before commits can be merged. */
+/** The lowest severity of code quality findings that must be fixed or dismissed before merging. "All" also includes findings without a severity. */
 severity: CodeQualitySeverity}
 
 
@@ -29827,7 +29851,7 @@ issueTypeId?: (Scalars['ID'] | null),
 parentIssueId?: (Scalars['ID'] | null),
 /** An array of issue fields to set on the issue during creation */
 issueFields?: (IssueFieldCreateOrUpdateInput[] | null),
-/** The Node ID of the planning status the issue starts in. It must be an open one listed in the owner's planningStatuses. If you don't have permission to set the status, it's ignored and the issue starts in Backlog. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+/** The Node ID of the planning status the issue starts in. It must be an open one listed in the owner's planningStatuses. If you don't have permission to set the status, it's ignored and the issue starts in Backlog. Issue statuses are in public preview and subject to change. */
 statusId?: (Scalars['ID'] | null),
 /** Configuration for assigning Copilot to this issue. */
 agentAssignment?: (AgentAssignmentInput | null)}
@@ -35713,7 +35737,7 @@ export interface IssueGenqlSelection{
      * 
      */
     enableDuplicate?: (Scalars['Boolean'] | null)} }
-    /** The status of this issue, or null when it has none or issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The status of this issue, or null when it has none. Issue statuses are in public preview and subject to change. */
     status?: PlanningStatusGenqlSelection
     /** A list of sub-issues associated with the Issue. */
     subIssues?: (IssueConnectionGenqlSelection & { __args?: {
@@ -35828,7 +35852,7 @@ export interface IssueGenqlSelection{
     viewerCanSetFields?: boolean | number
     /** Indicates if the viewer can edit the milestone of the issue. */
     viewerCanSetMilestone?: boolean | number
-    /** Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change. */
     viewerCanSetStatus?: boolean | number
     /** Check if the viewer is able to change their subscription status for the repository. */
     viewerCanSubscribe?: boolean | number
@@ -39587,7 +39611,7 @@ export interface MutationGenqlSelection{
     setIssueFieldValue?: (SetIssueFieldValuePayloadGenqlSelection & { __args: {
     /** Parameters for SetIssueFieldValue */
     input: SetIssueFieldValueInput} })
-    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** Sets the status of an issue, closing or reopening it when the status calls for it. Issue statuses are in public preview and subject to change. */
     setIssueStatus?: (SetIssueStatusPayloadGenqlSelection & { __args: {
     /** Parameters for SetIssueStatus */
     input: SetIssueStatusInput} })
@@ -39595,6 +39619,18 @@ export interface MutationGenqlSelection{
     setOrganizationInteractionLimit?: (SetOrganizationInteractionLimitPayloadGenqlSelection & { __args: {
     /** Parameters for SetOrganizationInteractionLimit */
     input: SetOrganizationInteractionLimitInput} })
+    /**
+     * Sets the planning status of a pull request. For example, selecting a status in a closed
+     * category closes an open pull request without merging it, while selecting a status in an
+     * open category reopens a closed, unmerged pull request. These transitions require the
+     * corresponding native permissions and must satisfy native pull request checks. Merged pull
+     * requests accept only Done. Planning status changes do not change draft or ready-for-review
+     * state. Planning statuses are in public preview and subject to change.
+     * 
+     */
+    setPullRequestStatus?: (SetPullRequestStatusPayloadGenqlSelection & { __args: {
+    /** Parameters for SetPullRequestStatus */
+    input: SetPullRequestStatusInput} })
     /** Set repository custom property values for a repository. */
     setRepositoryCustomPropertyValues?: (SetRepositoryCustomPropertyValuesPayloadGenqlSelection & { __args: {
     /** Parameters for SetRepositoryCustomPropertyValues */
@@ -43727,7 +43763,7 @@ export interface OrganizationGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining?: boolean | number
-    /** The planning statuses issues in the organization's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The planning statuses issues in the organization's repositories can be in. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. */
     planningStatuses?: (PlanningStatusConnectionGenqlSelection & { __args?: {
     /** Returns the elements in the list that come after the specified cursor. */
     after?: (Scalars['String'] | null), 
@@ -45461,9 +45497,9 @@ field: PinnedIssueFieldOrderField,
 direction: OrderDirection}
 
 
-/** A planning status an issue can be in. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+/** A planning status an issue or pull request can be in. */
 export interface PlanningStatusGenqlSelection{
-    /** The category of the planning status, which decides whether the issue is open or closed. */
+    /** The category of the planning status, which decides whether the issue or pull request is open or closed. */
     category?: PlanningStatusCategoryGenqlSelection
     /** The Node ID of the PlanningStatus object */
     id?: boolean | number
@@ -45474,15 +45510,15 @@ export interface PlanningStatusGenqlSelection{
 }
 
 
-/** The category of a planning status, which decides whether the issue is open or closed. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+/** The category of a planning status, which decides whether the issue or pull request is open or closed. */
 export interface PlanningStatusCategoryGenqlSelection{
     /** A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added. */
     key?: boolean | number
     /** The display name of the category. */
     name?: boolean | number
-    /** The state an issue in this category has. */
+    /** The state an issue or pull request in this category has. */
     state?: boolean | number
-    /** The reason a closed issue in this category was closed, or null when the category is open. */
+    /** The reason an issue or pull request in this category was closed, or null when the category is open. */
     stateReason?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
@@ -48164,6 +48200,8 @@ export interface PullRequestGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** The permalink to the pull request. */
     permalink?: boolean | number
+    /** The assigned planning status of this pull request, or null when it has none. Planning statuses are in public preview and subject to change. */
+    planningStatus?: PlanningStatusGenqlSelection
     /** The commit that GitHub automatically generated to test if this pull request could be merged. This field will not return a value if the pull request is merged, or if the test merge commit is still being generated. See the `mergeable` field for more details on the mergeability of the pull request. */
     potentialMergeCommit?: CommitGenqlSelection
     /**
@@ -48386,6 +48424,8 @@ export interface PullRequestGenqlSelection{
     viewerCanReact?: boolean | number
     /** Indicates if the object can be reopened by the viewer. */
     viewerCanReopen?: boolean | number
+    /** Whether the viewer can set this pull request's planning status. */
+    viewerCanSetPlanningStatus?: boolean | number
     /** Check if the viewer is able to change their subscription status for the repository. */
     viewerCanSubscribe?: boolean | number
     /** Check if the current viewer can update this object. */
@@ -53530,7 +53570,7 @@ export interface RepositoryGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** Returns information about the availability of certain features and limits based on the repository's billing plan. */
     planFeatures?: RepositoryPlanFeaturesGenqlSelection
-    /** The planning statuses issues in this repository can be in, or null when issue statuses aren't available for this repository or viewer. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The planning statuses issues in this repository can be in. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. */
     planningStatuses?: (PlanningStatusConnectionGenqlSelection & { __args?: {
     /** Returns the elements in the list that come after the specified cursor. */
     after?: (Scalars['String'] | null), 
@@ -56291,6 +56331,27 @@ export interface SetOrganizationInteractionLimitPayloadGenqlSelection{
     clientMutationId?: boolean | number
     /** The organization that the interaction limit was set for. */
     organization?: OrganizationGenqlSelection
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
+/** Autogenerated input type of SetPullRequestStatus */
+export interface SetPullRequestStatusInput {
+/** A unique identifier for the client performing the mutation. */
+clientMutationId?: (Scalars['String'] | null),
+/** The ID of the pull request to update. */
+pullRequestId: Scalars['ID'],
+/** The ID of the planning status to set. */
+statusId: Scalars['ID']}
+
+
+/** Autogenerated return type of SetPullRequestStatus. */
+export interface SetPullRequestStatusPayloadGenqlSelection{
+    /** A unique identifier for the client performing the mutation. */
+    clientMutationId?: boolean | number
+    /** The updated pull request. */
+    pullRequest?: PullRequestGenqlSelection
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -60318,7 +60379,7 @@ labels?: (LabelUpdateInput[] | null),
 state?: (IssueState | null),
 /** The desired issue state, with optional rationale, state reason, or duplicate reference. Mutually exclusive with `state`. */
 stateInput?: (IssueStateUpdateInput | null),
-/** The Node ID of the planning status to move the issue into. It must be one listed in the owner's planningStatuses. The planning status decides whether the issue is open or closed and why, so the issue is closed or reopened if needed. `state` or `stateInput` can also be sent, but only with the same state and close reason as the planning status, and without `suggest: true`. When the planning status closes the issue, `stateInput.rationale` is used as the close rationale, and a Duplicate planning status takes the issue it duplicates from `stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+/** The Node ID of the planning status to move the issue into. It must be one listed in the owner's planningStatuses. The planning status decides whether the issue is open or closed and why, so the issue is closed or reopened if needed. `state` or `stateInput` can also be sent, but only with the same state and close reason as the planning status, and without `suggest: true`. When the planning status closes the issue, `stateInput.rationale` is used as the close rationale, and a Duplicate planning status takes the issue it duplicates from `stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue statuses are in public preview and subject to change. */
 statusId?: (Scalars['ID'] | null),
 /** An array of Node IDs for projects associated with this issue. */
 projectIds?: (Scalars['ID'][] | null),
@@ -61687,7 +61748,7 @@ export interface UserGenqlSelection{
     last?: (Scalars['Int'] | null)} })
     /** Returns how many more items this profile owner can pin to their profile. */
     pinnedItemsRemaining?: boolean | number
-    /** The planning statuses issues in the user's repositories can be in, or null when issue statuses aren't available. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. They're rolling out gradually, so they might not be available in your repositories yet. */
+    /** The planning statuses issues in the user's repositories can be in. Planning statuses are returned in display order. Issue statuses are in public preview and subject to change. */
     planningStatuses?: (PlanningStatusConnectionGenqlSelection & { __args?: {
     /** Returns the elements in the list that come after the specified cursor. */
     after?: (Scalars['String'] | null), 
@@ -70499,6 +70560,14 @@ export interface _EntityGenqlSelection{
     export const isSetOrganizationInteractionLimitPayload = (obj?: { __typename?: any } | null): obj is SetOrganizationInteractionLimitPayload => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isSetOrganizationInteractionLimitPayload"')
       return SetOrganizationInteractionLimitPayload_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const SetPullRequestStatusPayload_possibleTypes: string[] = ['SetPullRequestStatusPayload']
+    export const isSetPullRequestStatusPayload = (obj?: { __typename?: any } | null): obj is SetPullRequestStatusPayload => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isSetPullRequestStatusPayload"')
+      return SetPullRequestStatusPayload_possibleTypes.includes(obj.__typename)
     }
     
 
